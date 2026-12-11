@@ -1,0 +1,13 @@
+/* Font tự host qua @fontsource — chạy offline khi demo */
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/600.css';
+@import '@fontsource/be-vietnam-pro/800.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background: #EFF4F8;
+  color: #334155;
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+}
