@@ -38,13 +38,13 @@ function SearchContent() {
   const [error, setError] = useState('');
   const [requested, setRequested] = useState<Record<number, string>>({});
   const [payMethod, setPayMethod] = useState<Record<number, string>>({});
-  const { accessToken } = useAuth();
+  const { accessToken, authenticatedFetch } = useAuth();
   async function sendRequest(item: SearchItem) {
     if (!accessToken) { window.location.href = '/account'; return; }
     const method = item.type === 'GIFT' ? null : (payMethod[item.listingId] ?? 'CASH');
-    const res = await fetch('/api/v1/orders', {
+    const res = await authenticatedFetch('/api/v1/orders', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken, 'Idempotency-Key': 'web-' + item.listingId + '-' + Date.now() },
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'web-' + item.listingId + '-' + Date.now() },
       body: JSON.stringify({ listingId: item.listingId, paymentMethod: method }),
     });
     const body = await res.json().catch(() => null);

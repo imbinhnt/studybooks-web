@@ -1,4 +1,5 @@
 import { API_BASE } from './api';
+import type { AuthenticatedFetch } from './auth';
 
 export type Book = { id: number; title: string; author: string | null; publisher: string | null; editionYear: number | null };
 
@@ -87,16 +88,16 @@ export async function fetchCourseBooks(courseCode: string): Promise<Book[]> {
   return (await res.json()).data;
 }
 
-export async function fetchMyListings(accessToken: string): Promise<Listing[]> {
-  const res = await fetch(`${API_BASE}/me/listings`, { headers: { Authorization: `Bearer ${accessToken}` } });
+export async function fetchMyListings(authenticatedFetch: AuthenticatedFetch): Promise<Listing[]> {
+  const res = await authenticatedFetch(`${API_BASE}/me/listings`);
   if (!res.ok) throw new Error('Không tải được tin của bạn');
   return (await res.json()).data;
 }
 
-export async function createListing(accessToken: string, payload: unknown): Promise<Listing> {
-  const res = await fetch(`${API_BASE}/listings`, {
+export async function createListing(authenticatedFetch: AuthenticatedFetch, payload: unknown): Promise<Listing> {
+  const res = await authenticatedFetch(`${API_BASE}/listings`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
   if (!res.ok) {

@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { API_BASE } from './api';
 
 export type User = {
@@ -15,10 +15,13 @@ export type User = {
 type AuthState = {
   user: User | null;
   accessToken: string | null;
+  authenticatedFetch: AuthenticatedFetch;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, displayName: string) => Promise<void>;
   logout: () => Promise<void>;
 };
+
+export type AuthenticatedFetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 const AuthContext = createContext<AuthState | null>(null);
 
@@ -34,28 +37,75 @@ async function parseError(res: Response): Promise<string> {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
+  const accessTokenRef = useRef<string | null>(null);
+  const refreshPromiseRef = useRef<Promise<boolean> | null>(null);
 
   const applyTokens = useCallback((data: { accessToken: string; refreshToken: string; user: User }) => {
+    accessTokenRef.current = data.accessToken;
     setAccessToken(data.accessToken);
     setUser(data.user);
     localStorage.setItem('sb_refresh_token', data.refreshToken);
   }, []);
 
-  useEffect(() => {
+  const clearLocalAuth = useCallback(() => {
+    accessTokenRef.current = null;
+    setAccessToken(null);
+    setUser(null);
+    localStorage.removeItem('sb_refresh_token');
+  }, []);
+
+  const refreshSession = useCallback((): Promise<boolean> => {
+    if (refreshPromiseRef.current) return refreshPromiseRef.current;
+
     const refreshToken = localStorage.getItem('sb_refresh_token');
-    if (!refreshToken) return;
-    fetch(`${API_BASE}/auth/refresh`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
-    })
-      .then(async (res) => {
-        if (!res.ok) throw new Error('refresh failed');
+    if (!refreshToken) {
+      clearLocalAuth();
+      return Promise.resolve(false);
+    }
+
+    const refreshPromise = (async () => {
+      try {
+        const res = await fetch(`${API_BASE}/auth/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken }),
+        });
+        if (!res.ok) throw new Error('Refresh request failed');
         const body = await res.json();
         applyTokens(body.data);
-      })
-      .catch(() => localStorage.removeItem('sb_refresh_token'));
-  }, [applyTokens]);
+        return true;
+      } catch {
+        clearLocalAuth();
+        return false;
+      } finally {
+        refreshPromiseRef.current = null;
+      }
+    })();
+
+    refreshPromiseRef.current = refreshPromise;
+    return refreshPromise;
+  }, [applyTokens, clearLocalAuth]);
+
+  useEffect(() => {
+    void refreshSession();
+  }, [refreshSession]);
+
+  const authenticatedFetch = useCallback<AuthenticatedFetch>(async (input, init) => {
+    const send = (token: string | null) => {
+      const headers = new Headers(init?.headers);
+      if (token) headers.set('Authorization', `Bearer ${token}`);
+      else headers.delete('Authorization');
+      return fetch(input, { ...init, headers });
+    };
+
+    const response = await send(accessTokenRef.current);
+    if (response.status !== 401) return response;
+    if (!(await refreshSession())) return response;
+
+    const retry = await send(accessTokenRef.current);
+    if (retry.status === 401) clearLocalAuth();
+    return retry;
+  }, [clearLocalAuth, refreshSession]);
 
   const login = useCallback(async (email: string, password: string) => {
     const res = await fetch(`${API_BASE}/auth/login`, {
@@ -79,19 +129,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     const refreshToken = localStorage.getItem('sb_refresh_token');
-    if (refreshToken) {
-      await fetch(`${API_BASE}/auth/logout`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken }),
-      }).catch(() => undefined);
+    try {
+      if (refreshToken) {
+        const res = await fetch(`${API_BASE}/auth/logout`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken }),
+        });
+        if (!res.ok) throw new Error(`Logout request failed with status ${res.status}`);
+      }
+    } catch (error) {
+      console.warn('Logout request failed; clearing local authentication state.', error);
+    } finally {
+      clearLocalAuth();
     }
-    localStorage.removeItem('sb_refresh_token');
-    setAccessToken(null);
-    setUser(null);
-  }, []);
+  }, [clearLocalAuth]);
 
-  return <AuthContext.Provider value={{ user, accessToken, login, register, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, accessToken, authenticatedFetch, login, register, logout }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthState {

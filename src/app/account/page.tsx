@@ -21,7 +21,7 @@ type Order = {
 };
 
 export default function AccountPage() {
-  const { user, accessToken, login, register, logout } = useAuth();
+  const { user, accessToken, authenticatedFetch, login, register, logout } = useAuth();
   const [myListings, setMyListings] = useState<Listing[]>([]);
   const [myOrders, setMyOrders] = useState<Order[]>([]);
   const [mySales, setMySales] = useState<Order[]>([]);
@@ -29,22 +29,21 @@ export default function AccountPage() {
 
   async function loadOrders() {
     if (!accessToken) return;
-    const headers = { Authorization: 'Bearer ' + accessToken };
     const [o, s] = await Promise.all([
-      fetch('/api/v1/me/orders', { headers }).then((r) => r.json()).catch(() => null),
-      fetch('/api/v1/me/sales', { headers }).then((r) => r.json()).catch(() => null),
+      authenticatedFetch('/api/v1/me/orders').then((r) => r.json()).catch(() => null),
+      authenticatedFetch('/api/v1/me/sales').then((r) => r.json()).catch(() => null),
     ]);
     setMyOrders(o?.data ?? []);
     setMySales(s?.data ?? []);
   }
 
   useEffect(() => { void loadOrders(); }, [accessToken]);
-  useEffect(() => { if (accessToken) fetchMyListings(accessToken).then(setMyListings).catch(() => undefined); }, [accessToken]);
+  useEffect(() => { if (accessToken) fetchMyListings(authenticatedFetch).then(setMyListings).catch(() => undefined); }, [accessToken, authenticatedFetch]);
 
   async function orderAction(id: number, action: string, body?: unknown) {
-    const res = await fetch('/api/v1/orders/' + id + '/' + action, {
+    const res = await authenticatedFetch('/api/v1/orders/' + id + '/' + action, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
+      headers: { 'Content-Type': 'application/json' },
       body: body ? JSON.stringify(body) : undefined,
     });
     const data = await res.json().catch(() => null);

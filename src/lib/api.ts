@@ -1,6 +1,8 @@
 const API_BASE =
   typeof window === 'undefined'
-    ? process.env.INTERNAL_API_BASE_URL ?? 'http://localhost:8081/api/v1'
+    ? process.env.INTERNAL_API_BASE_URL ??
+      process.env.NEXT_PUBLIC_API_BASE_URL ??
+      'http://localhost:8080/api/v1'
     : '/api/v1';
 
 export { API_BASE };

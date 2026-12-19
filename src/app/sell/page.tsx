@@ -9,7 +9,7 @@ import { CHECKLIST, GRADE_LABELS, TYPE_LABELS, createListing, fetchCourseBooks, 
 const inputClass = 'w-full rounded-xl border border-cardline bg-white px-4 py-3 text-ink outline-none focus:border-petrol';
 
 export default function SellPage() {
-  const { user, accessToken } = useAuth();
+  const { user, accessToken, authenticatedFetch } = useAuth();
   const [faculties, setFaculties] = useState<Faculty[]>([]);
   const [courseCode, setCourseCode] = useState('');
   const [books, setBooks] = useState<Book[]>([]);
@@ -71,7 +71,7 @@ export default function SellPage() {
     if (type === 'SELL' && !acceptCash && !acceptTransfer) { setError('Hãy chọn ít nhất một phương thức thanh toán chấp nhận'); return; }
     setError(''); setBusy(true);
     try {
-      const listing = await createListing(accessToken, {
+      const listing = await createListing(authenticatedFetch, {
         bookId: freeTitle ? null : bookId,
         type,
         title: freeTitle ? title.trim() : null,
