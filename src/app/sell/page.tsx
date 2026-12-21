@@ -163,8 +163,11 @@ export default function SellPage() {
           )}
         </div>
         <input className={inputClass} placeholder="Khu vực giao nhận dự kiến (cơ sở, ký túc xá…)" value={campusArea} onChange={(e) => setCampusArea(e.target.value)} />
-        <textarea className={inputClass} placeholder="Ghi chú thêm (bản in, phụ kiện kèm theo…)" value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
-        {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>}
+        <div>
+          <textarea aria-label="Mô tả tin" className={inputClass} placeholder="Mô tả thêm (bản in, phụ kiện kèm theo…)" value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
+          <p className="mt-1 text-sm text-muted">Không ghi số điện thoại, email hay liên kết mạng xã hội trong mô tả. Liên hệ sẽ được chia sẻ riêng khi giao dịch được duyệt.</p>
+        </div>
+        {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>}
         <button disabled={busy} className="w-full rounded-full bg-amber px-5 py-3 font-bold text-petrol-deep disabled:opacity-60">
           {busy ? 'Đang đăng…' : 'Đăng tin'}
         </button>
