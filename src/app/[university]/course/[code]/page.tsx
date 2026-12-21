@@ -155,7 +155,7 @@ export default async function CoursePage({ params }: { params: Promise<{ univers
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           {listings.map((l) => (
             <article key={l.id} className="card flex h-full min-w-0 flex-col break-words p-5">
-              <h3 title={l.title} className="line-clamp-2 text-[16px] font-semibold leading-snug text-petrol">{l.title}</h3>
+              <h3 title={l.title} className="line-clamp-2 text-[16px] font-semibold leading-snug text-petrol"><Link href={`/listing/${l.id}`} className="hover:underline">{l.title}</Link></h3>
               <p className="mt-auto pt-1 text-sm text-muted">
                 {l.type === 'GIFT' ? 'Tặng miễn phí' : l.type === 'EXCHANGE' ? 'Đổi sách' : `${l.priceVnd.toLocaleString('vi-VN')}đ`}
                 {' · '}{l.sellerName}
