@@ -22,6 +22,7 @@ export type Listing = {
   courseCodes: string[];
   conditionItems: { itemCode: string; valueCode: string }[];
   createdAt: string;
+  expiresAt: string;
 };
 
 export const GRADE_LABELS: Record<string, string> = {
@@ -51,6 +52,7 @@ export const LISTING_STATUS_LABELS: Record<string, string> = {
   COMPLETED: 'Đã hoàn tất',
   REMOVED: 'Đã gỡ',
   HIDDEN_PENDING_REVIEW: 'Tạm ẩn chờ duyệt',
+  WITHDRAWN: 'Đã rút',
   EXPIRED: 'Hết hạn đăng',
 };
 

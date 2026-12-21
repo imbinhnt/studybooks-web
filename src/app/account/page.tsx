@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useAuth, type User } from '@/lib/auth';
 import { MyContact, PartnerContact } from './Contact';
 import { OrderRating, type MyRating } from './Rating';
+import MyListings from './MyListings';
 import { GRADE_LABELS, LISTING_STATUS_LABELS, ORDER_STATUS_LABELS, TYPE_LABELS, fetchMyListings, formatVnd, type Listing } from '@/lib/listings';
 
 const inputClass = 'w-full rounded-xl border border-cardline bg-white px-4 py-3 text-ink outline-none focus:border-petrol';
@@ -184,20 +185,8 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
         <ProfileNameForm />
         <MyContact token={accessToken} />
         <h2 className="mt-8 text-lg font-bold text-petrol">Tin của tôi</h2>
-        {myListings.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">Bạn chưa có tin nào. <a className="font-semibold text-teal underline" href="/sell">Đăng tin đầu tiên</a></p>
-        ) : (
-          <ul className="mt-3 space-y-3">
-            {myListings.map((l) => (
-              <li key={l.id} className="rounded-xl border border-cardline p-4">
-                <p className="font-semibold text-ink">{l.title}</p>
-                <p className="mt-1 text-sm text-muted">
-                  {TYPE_LABELS[l.type] ?? l.type}{l.type === 'SELL' ? ` · ${formatVnd(l.priceVnd)}` : ''} · {GRADE_LABELS[l.conditionGrade] ?? l.conditionGrade} · {LISTING_STATUS_LABELS[l.status] ?? l.status}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
+        <MyListings token={accessToken} listings={myListings}
+          onChanged={() => fetchMyListings(accessToken).then(setMyListings).catch(() => undefined)} />
         {ordersError && (
           <p role="alert" className="mt-6 text-sm text-red-700">
             Không tải được đơn và liên hệ. <button onClick={() => setRevision((v) => v + 1)} className="underline">Thử lại</button>
