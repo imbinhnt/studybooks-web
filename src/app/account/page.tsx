@@ -5,6 +5,7 @@ import { useAuth, type User } from '@/lib/auth';
 import { MyContact, PartnerContact } from './Contact';
 import { OrderRating, type MyRating } from './Rating';
 import MyListings from './MyListings';
+import OrderTimeline from './OrderTimeline';
 import { GRADE_LABELS, LISTING_STATUS_LABELS, ORDER_STATUS_LABELS, TYPE_LABELS, fetchMyListings, formatVnd, type Listing } from '@/lib/listings';
 
 const inputClass = 'w-full rounded-xl border border-cardline bg-white px-4 py-3 text-ink outline-none focus:border-petrol';
@@ -199,6 +200,7 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
               <p className="font-semibold text-ink">{o.bookTitle}</p>
               <p className="mt-1 text-sm text-muted">{orderLine(o)} · người bán: {o.sellerName}</p>
               <PartnerContact order={o} token={accessToken} />
+              <OrderTimeline orderId={o.id} token={accessToken} />
               {o.status === 'COMPLETED' && (
                 <OrderRating orderId={o.id} partnerName={o.sellerName} token={accessToken}
                   existing={myRatings.find((r) => r.orderId === o.id)}
@@ -214,6 +216,7 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
               <p className="font-semibold text-ink">{o.bookTitle}</p>
               <p className="mt-1 text-sm text-muted">{orderLine(o)} · người yêu cầu: {o.buyerName}</p>
               <PartnerContact order={o} token={accessToken} />
+              <OrderTimeline orderId={o.id} token={accessToken} />
               {o.status === 'COMPLETED' && (
                 <OrderRating orderId={o.id} partnerName={o.buyerName} token={accessToken}
                   existing={myRatings.find((r) => r.orderId === o.id)}
