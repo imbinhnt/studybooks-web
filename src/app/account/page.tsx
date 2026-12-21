@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
-import { useAuth } from '@/lib/auth';
-import { useEffect } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useAuth, type User } from '@/lib/auth';
+import { MyContact, PartnerContact } from './Contact';
+import { OrderRating, type MyRating } from './Rating';
 import { GRADE_LABELS, LISTING_STATUS_LABELS, ORDER_STATUS_LABELS, TYPE_LABELS, fetchMyListings, formatVnd, type Listing } from '@/lib/listings';
 
 const inputClass = 'w-full rounded-xl border border-cardline bg-white px-4 py-3 text-ink outline-none focus:border-petrol';
@@ -21,25 +22,82 @@ type Order = {
 };
 
 export default function AccountPage() {
-  const { user, accessToken, login, register, logout } = useAuth();
+  const { user, accessToken } = useAuth();
+  return user && accessToken
+    ? <SignedInAccount key={user.id} user={user} accessToken={accessToken} />
+    : <LoginForm />;
+}
+
+function SignedInAccount({ user, accessToken }: { user: User; accessToken: string }) {
+  const { logout } = useAuth();
   const [myListings, setMyListings] = useState<Listing[]>([]);
   const [myOrders, setMyOrders] = useState<Order[]>([]);
   const [mySales, setMySales] = useState<Order[]>([]);
   const [msg, setMsg] = useState<Record<number, string>>({});
+  const [myRatings, setMyRatings] = useState<MyRating[]>([]);
 
-  async function loadOrders() {
-    if (!accessToken) return;
+  const [revision, setRevision] = useState(0);
+  const [ordersError, setOrdersError] = useState(false);
+
+  useEffect(() => {
     const headers = { Authorization: 'Bearer ' + accessToken };
-    const [o, s] = await Promise.all([
-      fetch('/api/v1/me/orders', { headers }).then((r) => r.json()).catch(() => null),
-      fetch('/api/v1/me/sales', { headers }).then((r) => r.json()).catch(() => null),
-    ]);
-    setMyOrders(o?.data ?? []);
-    setMySales(s?.data ?? []);
-  }
+    let controller: AbortController | undefined;
+    let timer: number | undefined;
 
-  useEffect(() => { void loadOrders(); }, [accessToken]);
-  useEffect(() => { if (accessToken) fetchMyListings(accessToken).then(setMyListings).catch(() => undefined); }, [accessToken]);
+    async function readOrders(path: string, signal: AbortSignal): Promise<Order[]> {
+      const res = await fetch(path, { headers, signal, cache: 'no-store' });
+      if (!res.ok) throw new Error('Không tải được đơn');
+      return (await res.json()).data;
+    }
+
+    async function refresh() {
+      controller?.abort();
+      window.clearTimeout(timer);
+      if (document.hidden) {
+        setMyOrders([]);
+        setMySales([]);
+        return;
+      }
+      controller = new AbortController();
+      const { signal } = controller;
+      try {
+        const [orders, sales] = await Promise.all([
+          readOrders('/api/v1/me/orders', signal),
+          readOrders('/api/v1/me/sales', signal),
+        ]);
+        if (signal.aborted) return;
+        setMyOrders(orders);
+        setMySales(sales);
+        setOrdersError(false);
+        // Đồng bộ khi phía bên kia duyệt, đóng đơn hoặc báo tranh chấp.
+        const closed = ['REJECTED', 'COMPLETED', 'CANCELLED', 'EXPIRED', 'DISPUTED'];
+        if ([...orders, ...sales].some((o) => !closed.includes(o.status))) {
+          timer = window.setTimeout(refresh, 10000);
+        }
+      } catch {
+        if (signal.aborted) return;
+        setMyOrders([]);
+        setMySales([]);
+        setOrdersError(true);
+      }
+    }
+
+    void refresh();
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      controller?.abort();
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [accessToken, revision]);
+
+  useEffect(() => { fetchMyListings(accessToken).then(setMyListings).catch(() => undefined); }, [accessToken]);
+
+  useEffect(() => {
+    fetch('/api/v1/me/ratings', { headers: { Authorization: 'Bearer ' + accessToken }, cache: 'no-store' })
+      .then(async (res) => { if (res.ok) setMyRatings((await res.json()).data); })
+      .catch(() => undefined);
+  }, [accessToken]);
 
   async function orderAction(id: number, action: string, body?: unknown) {
     const res = await fetch('/api/v1/orders/' + id + '/' + action, {
@@ -49,28 +107,7 @@ export default function AccountPage() {
     });
     const data = await res.json().catch(() => null);
     if (!res.ok) setMsg({ ...msg, [id]: data?.error?.message ?? 'Thao tác thất bại' });
-    await loadOrders();
-  }
-
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    setError('');
-    setBusy(true);
-    try {
-      if (mode === 'login') await login(email, password);
-      else await register(email, password, displayName);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Có lỗi xảy ra');
-    } finally {
-      setBusy(false);
-    }
+    setRevision((v) => v + 1);
   }
 
   function orderLine(o: Order) {
@@ -128,62 +165,102 @@ export default function AccountPage() {
     );
   }
 
-  if (user) {
-    return (
-      <section className="mx-auto max-w-xl">
-        <p className="eyebrow">Tài khoản</p>
-        <h1 className="section-title">{user.displayName}</h1>
-        <div className="title-rule" />
-        <div className="card mt-6 p-6">
-          <p className="text-muted">{user.email}</p>
-          {user.emailVerified ? (
-            <p className="mt-3 inline-flex rounded-full bg-mint px-3 py-1 text-sm font-semibold text-mint-ink">
-              Email trường đã xác minh{user.universityCode ? ` · ${user.universityCode}` : ''}
-            </p>
-          ) : (
-            <p className="mt-3 text-sm text-muted">
-              Email trường{user.universityCode ? ` ${user.universityCode}` : ''} — chờ xác minh hộp thư để nhận huy hiệu xác minh.
-            </p>
-          )}
-          <h2 className="mt-8 text-lg font-bold text-petrol">Tin của tôi</h2>
-          {myListings.length === 0 ? (
-            <p className="mt-2 text-sm text-muted">Bạn chưa có tin nào. <a className="font-semibold text-teal underline" href="/sell">Đăng tin đầu tiên</a></p>
-          ) : (
-            <ul className="mt-3 space-y-3">
-              {myListings.map((l) => (
-                <li key={l.id} className="rounded-xl border border-cardline p-4">
-                  <p className="font-semibold text-ink">{l.title}</p>
-                  <p className="mt-1 text-sm text-muted">
-                    {TYPE_LABELS[l.type] ?? l.type}{l.type === 'SELL' ? ` · ${formatVnd(l.priceVnd)}` : ''} · {GRADE_LABELS[l.conditionGrade] ?? l.conditionGrade} · {LISTING_STATUS_LABELS[l.status] ?? l.status}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-          <h2 className="mt-8 text-lg font-bold text-petrol">Yêu cầu của tôi</h2>
-          {myOrders.length === 0 ? <p className="mt-2 text-sm text-muted">Chưa có yêu cầu nào.</p> : (
-            <ul className="mt-3 space-y-3">{myOrders.map((o) => (
-              <li key={o.id} className="rounded-xl border border-cardline p-4">
-                <p className="font-semibold text-ink">{o.bookTitle}</p>
-                <p className="mt-1 text-sm text-muted">{orderLine(o)} · người bán: {o.sellerName}</p>
-                {buyerActions(o)}
-                {msg[o.id] && <p className="mt-2 text-sm font-medium text-red-700">{msg[o.id]}</p>}
-              </li>))}</ul>)}
-          <h2 className="mt-8 text-lg font-bold text-petrol">Yêu cầu đến tin của tôi</h2>
-          {mySales.length === 0 ? <p className="mt-2 text-sm text-muted">Chưa có yêu cầu nào.</p> : (
-            <ul className="mt-3 space-y-3">{mySales.map((o) => (
-              <li key={o.id} className="rounded-xl border border-cardline p-4">
-                <p className="font-semibold text-ink">{o.bookTitle}</p>
-                <p className="mt-1 text-sm text-muted">{orderLine(o)} · người yêu cầu: {o.buyerName}</p>
-                {sellerActions(o)}
-                {msg[o.id] && <p className="mt-2 text-sm font-medium text-red-700">{msg[o.id]}</p>}
-              </li>))}</ul>)}
-          <button onClick={() => void logout()} className="mt-6 rounded-full border border-teal px-5 py-2 font-semibold text-teal hover:bg-teal hover:text-white">
-            Đăng xuất
-          </button>
-        </div>
-      </section>
-    );
+  return (
+    <section className="mx-auto max-w-xl [overflow-wrap:anywhere]">
+      <p className="eyebrow">Tài khoản</p>
+      <h1 className="section-title">{user.displayName}</h1>
+      <div className="title-rule" />
+      <div className="card mt-6 p-6">
+        <p className="text-muted">{user.email}</p>
+        {user.emailVerified ? (
+          <p className="mt-3 inline-flex rounded-full bg-mint px-3 py-1 text-sm font-semibold text-mint-ink">
+            Email trường đã xác minh{user.universityCode ? ` · ${user.universityCode}` : ''}
+          </p>
+        ) : (
+          <p className="mt-3 text-sm text-muted">
+            Email trường{user.universityCode ? ` ${user.universityCode}` : ''} — chờ xác minh hộp thư để nhận huy hiệu xác minh.
+          </p>
+        )}
+        <MyContact token={accessToken} />
+        <h2 className="mt-8 text-lg font-bold text-petrol">Tin của tôi</h2>
+        {myListings.length === 0 ? (
+          <p className="mt-2 text-sm text-muted">Bạn chưa có tin nào. <a className="font-semibold text-teal underline" href="/sell">Đăng tin đầu tiên</a></p>
+        ) : (
+          <ul className="mt-3 space-y-3">
+            {myListings.map((l) => (
+              <li key={l.id} className="rounded-xl border border-cardline p-4">
+                <p className="font-semibold text-ink">{l.title}</p>
+                <p className="mt-1 text-sm text-muted">
+                  {TYPE_LABELS[l.type] ?? l.type}{l.type === 'SELL' ? ` · ${formatVnd(l.priceVnd)}` : ''} · {GRADE_LABELS[l.conditionGrade] ?? l.conditionGrade} · {LISTING_STATUS_LABELS[l.status] ?? l.status}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+        {ordersError && (
+          <p role="alert" className="mt-6 text-sm text-red-700">
+            Không tải được đơn và liên hệ. <button onClick={() => setRevision((v) => v + 1)} className="underline">Thử lại</button>
+          </p>
+        )}
+        <h2 className="mt-8 text-lg font-bold text-petrol">Yêu cầu của tôi</h2>
+        {myOrders.length === 0 ? <p className="mt-2 text-sm text-muted">Chưa có yêu cầu nào.</p> : (
+          <ul className="mt-3 space-y-3">{myOrders.map((o) => (
+            <li key={o.id} className="rounded-xl border border-cardline p-4">
+              <p className="font-semibold text-ink">{o.bookTitle}</p>
+              <p className="mt-1 text-sm text-muted">{orderLine(o)} · người bán: {o.sellerName}</p>
+              <PartnerContact order={o} token={accessToken} />
+              {o.status === 'COMPLETED' && (
+                <OrderRating orderId={o.id} partnerName={o.sellerName} token={accessToken}
+                  existing={myRatings.find((r) => r.orderId === o.id)}
+                  onRated={(rating) => setMyRatings((prev) => [...prev, rating])} />
+              )}
+              {buyerActions(o)}
+              {msg[o.id] && <p className="mt-2 text-sm font-medium text-red-700">{msg[o.id]}</p>}
+            </li>))}</ul>)}
+        <h2 className="mt-8 text-lg font-bold text-petrol">Yêu cầu đến tin của tôi</h2>
+        {mySales.length === 0 ? <p className="mt-2 text-sm text-muted">Chưa có yêu cầu nào.</p> : (
+          <ul className="mt-3 space-y-3">{mySales.map((o) => (
+            <li key={o.id} className="rounded-xl border border-cardline p-4">
+              <p className="font-semibold text-ink">{o.bookTitle}</p>
+              <p className="mt-1 text-sm text-muted">{orderLine(o)} · người yêu cầu: {o.buyerName}</p>
+              <PartnerContact order={o} token={accessToken} />
+              {o.status === 'COMPLETED' && (
+                <OrderRating orderId={o.id} partnerName={o.buyerName} token={accessToken}
+                  existing={myRatings.find((r) => r.orderId === o.id)}
+                  onRated={(rating) => setMyRatings((prev) => [...prev, rating])} />
+              )}
+              {sellerActions(o)}
+              {msg[o.id] && <p className="mt-2 text-sm font-medium text-red-700">{msg[o.id]}</p>}
+            </li>))}</ul>)}
+        <button onClick={() => void logout()} className="mt-6 rounded-full border border-teal px-5 py-2 font-semibold text-teal hover:bg-teal hover:text-white">
+          Đăng xuất
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function LoginForm() {
+  const { login, register } = useAuth();
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError('');
+    setBusy(true);
+    try {
+      if (mode === 'login') await login(email, password);
+      else await register(email, password, displayName);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Có lỗi xảy ra');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
