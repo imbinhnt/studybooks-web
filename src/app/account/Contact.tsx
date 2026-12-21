@@ -66,7 +66,7 @@ export function MyContact({ token }: { token: string }) {
   }
 
   return (
-    <form onSubmit={save} className="mt-6 space-y-2 border-y border-cardline py-5">
+    <form onSubmit={save} className="mt-6 space-y-2 border-t border-cardline pt-5">
       <label htmlFor="contact" className="block font-bold text-petrol">Kênh liên hệ của bạn</label>
       <p id="contact-help" className="text-sm text-muted">
         Chỉ đối tác trong đơn đã duyệt được xem. Liên hệ sẽ ẩn khi đơn đóng hoặc có tranh chấp.

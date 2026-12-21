@@ -8,6 +8,15 @@ import {
 
 const inputClass = 'w-full rounded-xl border border-cardline bg-white px-4 py-3 text-ink outline-none focus:border-petrol';
 
+const LISTING_BADGE_CLASSES: Record<string, string> = {
+  AVAILABLE: 'bg-mint-bg text-mint-text',
+  IN_TRANSACTION: 'bg-sky-100 text-sky-800',
+  COMPLETED: 'bg-slate-100 text-slate-600',
+  WITHDRAWN: 'bg-slate-100 text-slate-600',
+  EXPIRED: 'bg-slate-100 text-slate-600',
+  HIDDEN_PENDING_REVIEW: 'bg-amber-soft text-amber-deep',
+};
+
 function expiryText(listing: Listing): string {
   const date = new Date(listing.expiresAt);
   const label = date.toLocaleDateString('vi-VN');
@@ -47,21 +56,35 @@ export default function MyListings({ token, listings, onChanged }: {
   }
 
   if (listings.length === 0) {
-    return <p className="mt-2 text-sm text-muted">Bạn chưa có tin nào. <a className="font-semibold text-teal underline" href="/sell">Đăng tin đầu tiên</a></p>;
+    return (
+      <div className="rounded-xl border border-dashed border-cardline px-5 py-8 text-center">
+        <p className="text-sm text-muted">Bạn chưa có tin nào. Đăng cuốn sách đã học xong để sinh viên khóa sau tìm thấy.</p>
+        <a href="/sell" className="mt-4 inline-block rounded-full bg-amber px-4 py-2 text-sm font-bold text-petrol-deep hover:bg-amber-bright">
+          Đăng tin đầu tiên
+        </a>
+      </div>
+    );
   }
   return (
-    <ul className="mt-3 space-y-3">
+    <ul className="grid gap-3 sm:grid-cols-2">
       {listings.map((l) => {
         const available = l.status === 'AVAILABLE';
         const expired = available && new Date(l.expiresAt).getTime() <= Date.now();
         return (
-          <li key={l.id} className="rounded-xl border border-cardline p-4">
-            <p className="break-words font-semibold text-ink">{l.title}</p>
-            <p className="mt-1 text-sm text-muted">
-              {TYPE_LABELS[l.type] ?? l.type}{l.type === 'SELL' ? ` · ${formatVnd(l.priceVnd)}` : ''}
-              {' · '}{GRADE_LABELS[l.conditionGrade] ?? l.conditionGrade}
-              {' · '}{LISTING_STATUS_LABELS[l.status] ?? l.status}
-              {' · '}{expiryText(l)}
+          <li key={l.id} className={`flex h-full flex-col rounded-2xl border border-cardline bg-white p-4 ${editingId === l.id ? 'sm:col-span-2' : ''}`}>
+            <div className="flex items-start justify-between gap-3">
+              <p className="min-w-0 break-words font-semibold leading-snug text-ink">{l.title}</p>
+              <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold ${expired ? 'bg-amber-soft text-amber-deep' : LISTING_BADGE_CLASSES[l.status] ?? 'bg-slate-100 text-slate-600'}`}>
+                {expired ? 'Đã hết hạn' : LISTING_STATUS_LABELS[l.status] ?? l.status}
+              </span>
+            </div>
+            <p className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-muted">
+              <span className="text-base font-extrabold text-petrol">
+                {l.type === 'SELL' ? formatVnd(l.priceVnd) : TYPE_LABELS[l.type] ?? l.type}
+              </span>
+              {l.type === 'SELL' && <span>· Tin bán</span>}
+              <span>· Tình trạng: {GRADE_LABELS[l.conditionGrade] ?? l.conditionGrade}</span>
+              <span>· {expiryText(l)}</span>
             </p>
             {!available && (
               <p className="mt-1 text-sm text-muted">
@@ -71,7 +94,7 @@ export default function MyListings({ token, listings, onChanged }: {
               </p>
             )}
             {available && (
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-auto flex flex-wrap gap-2 pt-4">
                 <button type="button" disabled={busyId === l.id}
                   className="rounded-full border border-teal px-4 py-2 text-sm font-semibold text-teal disabled:opacity-60"
                   onClick={() => setEditingId(editingId === l.id ? null : l.id)}>
@@ -81,13 +104,13 @@ export default function MyListings({ token, listings, onChanged }: {
                   className="rounded-full border border-teal px-4 py-2 text-sm font-semibold text-teal disabled:opacity-60"
                   onClick={async () => {
                     if (await call(l, `/me/listings/${l.id}/renew`, 'POST')) {
-                      setNotice((n) => ({ ...n, [l.id]: 'Đã gia hạn thêm 30 ngày.' }));
+                      setNotice((n) => ({ ...n, [l.id]: 'Đã gia hạn tới 30 ngày từ hiện tại.' }));
                     }
                   }}>
                   Gia hạn 30 ngày
                 </button>
                 <button type="button" disabled={busyId === l.id}
-                  className="rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-60"
+                  className="rounded-full px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
                   onClick={async () => {
                     if (!window.confirm(`Rút tin “${l.title}” khỏi sàn? Tin sẽ biến mất khỏi tìm kiếm.`)) return;
                     if (await call(l, `/me/listings/${l.id}/withdraw`, 'POST')) {
