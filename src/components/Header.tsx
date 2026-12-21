@@ -11,10 +11,13 @@ export default function Header() {
         <Link href="/" className="text-2xl font-extrabold tracking-tight text-petrol">
           Study<span className="text-amber-deep">Books</span>
         </Link>
-        <nav className="flex w-full min-w-0 items-center justify-between gap-2 whitespace-nowrap text-[13px] font-semibold text-nav sm:w-auto sm:gap-5 sm:text-sm">
+        <nav className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 whitespace-nowrap text-[13px] font-semibold text-nav sm:w-auto sm:gap-5 sm:text-sm">
           <Link href="/" className="hover:text-petrol">Trang Chủ</Link>
           <Link href="/search" className="hover:text-petrol">Tìm sách</Link>
           <Link href="/sell" className="hover:text-petrol">Đăng tin</Link>
+          {user?.role === 'ADMIN' && (
+            <Link href="/admin" className="hover:text-petrol">Quản trị</Link>
+          )}
           <Link href="/account" className="truncate hover:text-petrol">
             {user ? user.displayName : 'Tài khoản'}
           </Link>
