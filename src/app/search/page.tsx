@@ -23,6 +23,8 @@ type SearchItem = {
   matchReason: string;
   sellerName: string;
   sellerEmailVerified: boolean;
+  sellerRatingAverage: number | null;
+  sellerRatingCount: number;
 };
 
 const inputClass = 'rounded-xl border border-cardline bg-white px-4 py-3 text-ink outline-none focus:border-petrol';
@@ -259,6 +261,11 @@ function SearchContent() {
               <p className="mt-1 text-sm text-muted">
                 {TYPE_LABELS[item.type] ?? item.type} · {originalityLabels[item.originality] ?? item.originality} · Tình trạng: {GRADE_LABELS[item.conditionGrade] ?? item.conditionGrade} · {item.sellerName}
                 {item.sellerEmailVerified ? ' · Email trường đã xác minh' : ''}
+              </p>
+              <p className="mt-1 text-sm text-muted">
+                {item.sellerRatingCount > 0 && item.sellerRatingAverage !== null
+                  ? <>Chủ tin: <span className="font-semibold text-amber-deep">★ {item.sellerRatingAverage.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span> ({item.sellerRatingCount} đánh giá)</>
+                  : 'Chủ tin chưa có đánh giá'}
               </p>
               <p className="mt-1 text-xs text-muted">{MATCH_REASON_LABELS[item.matchReason] ?? ''}</p>
               <OrderActions item={item} />

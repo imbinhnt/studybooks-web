@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useAuth, type User } from '@/lib/auth';
 import { MyContact, PartnerContact } from './Contact';
+import { OrderRating, type MyRating } from './Rating';
 import { GRADE_LABELS, LISTING_STATUS_LABELS, ORDER_STATUS_LABELS, TYPE_LABELS, fetchMyListings, formatVnd, type Listing } from '@/lib/listings';
 
 const inputClass = 'w-full rounded-xl border border-cardline bg-white px-4 py-3 text-ink outline-none focus:border-petrol';
@@ -33,6 +34,7 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
   const [myOrders, setMyOrders] = useState<Order[]>([]);
   const [mySales, setMySales] = useState<Order[]>([]);
   const [msg, setMsg] = useState<Record<number, string>>({});
+  const [myRatings, setMyRatings] = useState<MyRating[]>([]);
 
   const [revision, setRevision] = useState(0);
   const [ordersError, setOrdersError] = useState(false);
@@ -90,6 +92,12 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
   }, [accessToken, revision]);
 
   useEffect(() => { fetchMyListings(accessToken).then(setMyListings).catch(() => undefined); }, [accessToken]);
+
+  useEffect(() => {
+    fetch('/api/v1/me/ratings', { headers: { Authorization: 'Bearer ' + accessToken }, cache: 'no-store' })
+      .then(async (res) => { if (res.ok) setMyRatings((await res.json()).data); })
+      .catch(() => undefined);
+  }, [accessToken]);
 
   async function orderAction(id: number, action: string, body?: unknown) {
     const res = await fetch('/api/v1/orders/' + id + '/' + action, {
@@ -201,6 +209,11 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
               <p className="font-semibold text-ink">{o.bookTitle}</p>
               <p className="mt-1 text-sm text-muted">{orderLine(o)} · người bán: {o.sellerName}</p>
               <PartnerContact order={o} token={accessToken} />
+              {o.status === 'COMPLETED' && (
+                <OrderRating orderId={o.id} partnerName={o.sellerName} token={accessToken}
+                  existing={myRatings.find((r) => r.orderId === o.id)}
+                  onRated={(rating) => setMyRatings((prev) => [...prev, rating])} />
+              )}
               {buyerActions(o)}
               {msg[o.id] && <p className="mt-2 text-sm font-medium text-red-700">{msg[o.id]}</p>}
             </li>))}</ul>)}
@@ -211,6 +224,11 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
               <p className="font-semibold text-ink">{o.bookTitle}</p>
               <p className="mt-1 text-sm text-muted">{orderLine(o)} · người yêu cầu: {o.buyerName}</p>
               <PartnerContact order={o} token={accessToken} />
+              {o.status === 'COMPLETED' && (
+                <OrderRating orderId={o.id} partnerName={o.buyerName} token={accessToken}
+                  existing={myRatings.find((r) => r.orderId === o.id)}
+                  onRated={(rating) => setMyRatings((prev) => [...prev, rating])} />
+              )}
               {sellerActions(o)}
               {msg[o.id] && <p className="mt-2 text-sm font-medium text-red-700">{msg[o.id]}</p>}
             </li>))}</ul>)}
