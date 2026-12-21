@@ -39,8 +39,9 @@ function SearchContent() {
   const [q, setQ] = useState(params.get('q') ?? '');
   const [university, setUniversity] = useState(params.get('university')?.trim().toUpperCase() ?? '');
   const [course, setCourse] = useState(params.get('course') ?? '');
-  const [grade, setGrade] = useState('');
-  const [sort, setSort] = useState('newest');
+  const [grade, setGrade] = useState(params.get('grade') ?? '');
+  const [type, setType] = useState(params.get('type') ?? '');
+  const [sort, setSort] = useState(params.get('sort') ?? 'newest');
   const [items, setItems] = useState<SearchItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -52,7 +53,8 @@ function SearchContent() {
     const { signal } = controller;
     setLoading(true);
     setError('');
-    const query = new URLSearchParams({ q, university, course, grade, sort });
+    const query = new URLSearchParams({ q, university, course, grade, type, sort });
+    window.history.replaceState(null, '', `/search?${query.toString()}`);
     fetch(`${API_BASE}/search?${query.toString()}`, { signal })
       .then(async (res) => {
         if (!res.ok) throw new Error('Tìm kiếm thất bại');
@@ -62,7 +64,7 @@ function SearchContent() {
       .catch(() => { if (!signal.aborted) setError('Không tải được kết quả tìm kiếm'); })
       .finally(() => { if (!signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [q, university, course, grade, sort]);
+  }, [q, university, course, grade, type, sort]);
 
   const universities = new Map<string, string>();
   const courses = new Map<string, Set<string>>();
@@ -82,7 +84,7 @@ function SearchContent() {
       <p className="eyebrow">Tìm sách</p>
       <h1 className="section-title">Sách cũ đang được bán</h1>
       <div className="title-rule" />
-      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-[1.3fr_1fr_1fr_auto_auto]">
+      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-[1.3fr_1fr_1fr_auto_auto_auto]">
         <input className={`${inputClass} col-span-2 min-w-0 xl:col-span-1`} aria-label="Tìm theo tên sách, tác giả, môn học (không cần dấu)"
           placeholder="Tìm theo tên sách, tác giả, môn học" value={q} onChange={(e) => setQ(e.target.value)} />
         <select aria-label="Trường" className={`${inputClass} col-span-2 min-w-0 text-ellipsis xl:col-span-1`}
@@ -99,6 +101,12 @@ function SearchContent() {
         <select aria-label="Tình trạng" className={`${inputClass} min-w-0 max-sm:px-2 max-sm:text-sm`} value={grade} onChange={(e) => setGrade(e.target.value)}>
           <option value="">Mọi tình trạng</option>
           {Object.entries(GRADE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+        <select aria-label="Loại tin" className={`${inputClass} min-w-0 max-sm:px-2 max-sm:text-sm`} value={type} onChange={(e) => setType(e.target.value)}>
+          <option value="">Bán, đổi và tặng</option>
+          <option value="SELL">Chỉ tin bán</option>
+          <option value="EXCHANGE">Chỉ tin đổi</option>
+          <option value="GIFT">Chỉ tin tặng</option>
         </select>
         <select aria-label="Sắp xếp" className={`${inputClass} min-w-0 max-sm:px-2 max-sm:text-sm`} value={sort} onChange={(e) => setSort(e.target.value)}>
           <option value="newest">Mới nhất</option>
