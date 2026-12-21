@@ -14,6 +14,8 @@ type SearchItem = {
   editionYear: number | null;
   courseCode: string;
   courseName: string;
+  universityCode: string;
+  universityName: string;
   priceVnd: number;
   conditionGrade: string;
   type: string;
@@ -24,6 +26,7 @@ type SearchItem = {
 };
 
 const inputClass = 'rounded-xl border border-cardline bg-white px-4 py-3 text-ink outline-none focus:border-petrol';
+const originalityLabels: Record<string, string> = { ORIGINAL: 'Bản gốc', PHOTO: 'Bản photo' };
 
 function OrderActions({ item }: { item: SearchItem }) {
   const { accessToken } = useAuth();
@@ -155,7 +158,9 @@ function OrderActions({ item }: { item: SearchItem }) {
 function SearchContent() {
   const params = useSearchParams();
   const [faculties, setFaculties] = useState<FacultyView[]>([]);
+  const [catalogError, setCatalogError] = useState(false);
   const [q, setQ] = useState(params.get('q') ?? '');
+  const [university, setUniversity] = useState(params.get('university')?.trim().toUpperCase() ?? '');
   const [course, setCourse] = useState(params.get('course') ?? '');
   const [grade, setGrade] = useState('');
   const [sort, setSort] = useState('newest');
@@ -163,50 +168,77 @@ function SearchContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => { fetchFaculties().then(setFaculties).catch(() => undefined); }, []);
+  useEffect(() => { fetchFaculties().then(setFaculties).catch(() => setCatalogError(true)); }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
     setLoading(true);
-    const query = new URLSearchParams({ q, course, grade, sort });
-    fetch(`${API_BASE}/search?${query.toString()}`)
+    setError('');
+    const query = new URLSearchParams({ q, university, course, grade, sort });
+    fetch(`${API_BASE}/search?${query.toString()}`, { signal })
       .then(async (res) => {
         if (!res.ok) throw new Error('Tìm kiếm thất bại');
-        setItems((await res.json()).data);
-        setError('');
+        const { data } = await res.json();
+        if (!signal.aborted) setItems(data);
       })
-      .catch(() => setError('Không tải được kết quả tìm kiếm'))
-      .finally(() => setLoading(false));
-  }, [q, course, grade, sort]);
+      .catch(() => { if (!signal.aborted) setError('Không tải được kết quả tìm kiếm'); })
+      .finally(() => { if (!signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [q, university, course, grade, sort]);
 
-  const courses = faculties.flatMap((f) => f.courses);
+  const universities = new Map<string, string>();
+  const courses = new Map<string, Set<string>>();
+  for (const faculty of faculties) {
+    const school = faculty.universityCode.toUpperCase();
+    universities.set(school, faculty.universityName);
+    if (university && school !== university) continue;
+    for (const { code, name } of faculty.courses) {
+      const names = courses.get(code) ?? new Set<string>();
+      names.add(name);
+      courses.set(code, names);
+    }
+  }
 
   return (
     <section>
       <p className="eyebrow">Tìm sách</p>
       <h1 className="section-title">Sách cũ đang được bán</h1>
       <div className="title-rule" />
-      <div className="mt-6 flex flex-wrap gap-3">
-        <input className={`${inputClass} min-w-64 flex-1`} placeholder="Tìm theo tên sách, tác giả, môn học (không cần dấu)…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className={`${inputClass} min-w-0 w-full sm:w-64`} value={course} onChange={(e) => setCourse(e.target.value)}>
-          <option value="">Mọi môn học</option>
-          {courses.map((c) => <option key={c.code} value={c.code}>{c.code} — {c.name}</option>)}
+      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-[1.3fr_1fr_1fr_auto_auto]">
+        <input className={`${inputClass} col-span-2 min-w-0 xl:col-span-1`} aria-label="Tìm theo tên sách, tác giả, môn học (không cần dấu)"
+          placeholder="Tìm theo tên sách, tác giả, môn học" value={q} onChange={(e) => setQ(e.target.value)} />
+        <select aria-label="Trường" className={`${inputClass} col-span-2 min-w-0 text-ellipsis xl:col-span-1`}
+          value={university} onChange={(e) => setUniversity(e.target.value)}>
+          <option value="">Tất cả các trường</option>
+          {university && !universities.has(university) && <option value={university}>{university}</option>}
+          {Array.from(universities, ([code, name]) => <option key={code} value={code}>{code} — {name}</option>)}
         </select>
-        <select className={`${inputClass} min-w-0 max-sm:flex-1 max-sm:px-2 max-sm:text-sm`} value={grade} onChange={(e) => setGrade(e.target.value)}>
+        <select aria-label="Môn học" className={`${inputClass} col-span-2 min-w-0 text-ellipsis xl:col-span-1`} value={course} onChange={(e) => setCourse(e.target.value)}>
+          <option value="">Mọi môn học</option>
+          {course && !courses.has(course) && <option value={course}>{course}</option>}
+          {Array.from(courses, ([code, names]) => <option key={code} value={code}>{code} — {Array.from(names).join(' / ')}</option>)}
+        </select>
+        <select aria-label="Tình trạng" className={`${inputClass} min-w-0 max-sm:px-2 max-sm:text-sm`} value={grade} onChange={(e) => setGrade(e.target.value)}>
           <option value="">Mọi tình trạng</option>
           {Object.entries(GRADE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
-        <select className={`${inputClass} min-w-0 max-sm:flex-1 max-sm:px-2 max-sm:text-sm`} value={sort} onChange={(e) => setSort(e.target.value)}>
+        <select aria-label="Sắp xếp" className={`${inputClass} min-w-0 max-sm:px-2 max-sm:text-sm`} value={sort} onChange={(e) => setSort(e.target.value)}>
           <option value="newest">Mới nhất</option>
           <option value="price_asc">Giá thấp → cao</option>
           <option value="price_desc">Giá cao → thấp</option>
         </select>
       </div>
-      {error && <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>}
-      {loading ? (
+      {catalogError && <p role="alert" className="mt-4 text-sm text-red-700">Không tải được danh sách trường và môn học. Vui lòng tải lại trang.</p>}
+      {error ? (
+        <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>
+      ) : loading ? (
         <p className="mt-8 text-muted">Đang tìm…</p>
       ) : items.length === 0 ? (
-        <div className="card mt-8 p-8 text-center">
-          <p className="font-semibold text-ink">Chưa có sách nào khớp với tìm kiếm</p>
+        <div role="status" className="card mt-8 break-words p-8 text-center">
+          <p className="text-balance font-semibold text-ink">
+            {university ? `Không có tin phù hợp tại ${universities.get(university) ?? university}` : 'Chưa có sách nào khớp với tìm kiếm'}
+          </p>
           <p className="mt-2 text-sm text-muted">Thử bỏ bớt bộ lọc, hoặc đăng tin bán cuốn sách bạn đang có.</p>
           <Link href="/sell" className="mt-4 inline-block rounded-full bg-amber px-5 py-2 font-bold text-petrol-deep">Đăng tin</Link>
         </div>
@@ -214,6 +246,10 @@ function SearchContent() {
         <div className="mt-6 grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => (
             <article key={item.listingId} className="card min-w-0 break-words p-5">
+              <p className="mb-3 flex items-start gap-2 text-sm font-medium text-petrol">
+                <span className="chip">{item.universityCode}</span>
+                <span className="min-w-0">{item.universityName}</span>
+              </p>
               <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">{item.courseCode} · {item.courseName}</p>
               <h3 className="mt-2 text-[17px] font-semibold leading-snug text-ink">{item.title}</h3>
               <p className="mt-1 text-sm text-muted">{item.author ?? ''}{item.editionYear ? ` · ${item.editionYear}` : ''}</p>
@@ -221,7 +257,7 @@ function SearchContent() {
                 {item.type === 'GIFT' ? 'Tặng miễn phí' : item.type === 'EXCHANGE' ? 'Đổi sách' : formatVnd(item.priceVnd)}
               </p>
               <p className="mt-1 text-sm text-muted">
-                {TYPE_LABELS[item.type] ?? item.type} · Bản gốc · Tình trạng: {GRADE_LABELS[item.conditionGrade] ?? item.conditionGrade} · {item.sellerName}
+                {TYPE_LABELS[item.type] ?? item.type} · {originalityLabels[item.originality] ?? item.originality} · Tình trạng: {GRADE_LABELS[item.conditionGrade] ?? item.conditionGrade} · {item.sellerName}
                 {item.sellerEmailVerified ? ' · Email trường đã xác minh' : ''}
               </p>
               <p className="mt-1 text-xs text-muted">{MATCH_REASON_LABELS[item.matchReason] ?? ''}</p>
