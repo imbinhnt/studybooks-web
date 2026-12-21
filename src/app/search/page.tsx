@@ -25,6 +25,7 @@ type SearchItem = {
   sellerEmailVerified: boolean;
   sellerRatingAverage: number | null;
   sellerRatingCount: number;
+  courseTypicalSemester: number | null;
 };
 
 const inputClass = 'rounded-xl border border-cardline bg-white px-4 py-3 text-ink outline-none focus:border-petrol';
@@ -252,7 +253,12 @@ function SearchContent() {
                 <span className="chip">{item.universityCode}</span>
                 <span className="min-w-0">{item.universityName}</span>
               </p>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">{item.courseCode} · {item.courseName}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+                <Link href={`/${item.universityCode.toLowerCase()}/course/${item.courseCode}`} className="hover:underline">
+                  {item.courseCode} · {item.courseName}
+                </Link>
+                {item.courseTypicalSemester ? ` · thường học ở học kỳ ${item.courseTypicalSemester}` : ''}
+              </p>
               <h3 className="mt-2 text-[17px] font-semibold leading-snug text-ink">{item.title}</h3>
               <p className="mt-1 text-sm text-muted">{item.author ?? ''}{item.editionYear ? ` · ${item.editionYear}` : ''}</p>
               <p className="mt-3 text-xl font-extrabold text-petrol">
