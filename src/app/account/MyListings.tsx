@@ -1,0 +1,200 @@
+'use client';
+
+import { useState, type FormEvent } from 'react';
+import { API_BASE } from '@/lib/api';
+import {
+  CHECKLIST, GRADE_LABELS, LISTING_STATUS_LABELS, TYPE_LABELS, formatVnd, type Listing,
+} from '@/lib/listings';
+
+const inputClass = 'w-full rounded-xl border border-cardline bg-white px-4 py-3 text-ink outline-none focus:border-petrol';
+
+function expiryText(listing: Listing): string {
+  const date = new Date(listing.expiresAt);
+  const label = date.toLocaleDateString('vi-VN');
+  return date.getTime() <= Date.now() ? `Đã hết hạn ${label}` : `Hết hạn ${label}`;
+}
+
+export default function MyListings({ token, listings, onChanged }: {
+  token: string; listings: Listing[]; onChanged: () => void;
+}) {
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const [error, setError] = useState<Record<number, string>>({});
+  const [notice, setNotice] = useState<Record<number, string>>({});
+
+  async function call(listing: Listing, path: string, method: string, body?: unknown) {
+    setBusyId(listing.id);
+    setError((e) => ({ ...e, [listing.id]: '' }));
+    try {
+      const res = await fetch(`${API_BASE}${path}`, {
+        method,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setError((e) => ({ ...e, [listing.id]: data?.error?.message ?? 'Thao tác thất bại. Vui lòng thử lại.' }));
+        return false;
+      }
+      onChanged();
+      return true;
+    } catch {
+      setError((e) => ({ ...e, [listing.id]: 'Không kết nối được máy chủ. Vui lòng thử lại.' }));
+      return false;
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  if (listings.length === 0) {
+    return <p className="mt-2 text-sm text-muted">Bạn chưa có tin nào. <a className="font-semibold text-teal underline" href="/sell">Đăng tin đầu tiên</a></p>;
+  }
+  return (
+    <ul className="mt-3 space-y-3">
+      {listings.map((l) => {
+        const available = l.status === 'AVAILABLE';
+        const expired = available && new Date(l.expiresAt).getTime() <= Date.now();
+        return (
+          <li key={l.id} className="rounded-xl border border-cardline p-4">
+            <p className="break-words font-semibold text-ink">{l.title}</p>
+            <p className="mt-1 text-sm text-muted">
+              {TYPE_LABELS[l.type] ?? l.type}{l.type === 'SELL' ? ` · ${formatVnd(l.priceVnd)}` : ''}
+              {' · '}{GRADE_LABELS[l.conditionGrade] ?? l.conditionGrade}
+              {' · '}{LISTING_STATUS_LABELS[l.status] ?? l.status}
+              {' · '}{expiryText(l)}
+            </p>
+            {!available && (
+              <p className="mt-1 text-sm text-muted">
+                {l.status === 'IN_TRANSACTION'
+                  ? 'Tin đang giao dịch nên không sửa, rút hoặc gia hạn được.'
+                  : 'Tin ở trạng thái này không sửa, rút hoặc gia hạn được.'}
+              </p>
+            )}
+            {available && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" disabled={busyId === l.id}
+                  className="rounded-full border border-teal px-4 py-2 text-sm font-semibold text-teal disabled:opacity-60"
+                  onClick={() => setEditingId(editingId === l.id ? null : l.id)}>
+                  {editingId === l.id ? 'Đóng form sửa' : 'Sửa tin'}
+                </button>
+                <button type="button" disabled={busyId === l.id}
+                  className="rounded-full border border-teal px-4 py-2 text-sm font-semibold text-teal disabled:opacity-60"
+                  onClick={async () => {
+                    if (await call(l, `/me/listings/${l.id}/renew`, 'POST')) {
+                      setNotice((n) => ({ ...n, [l.id]: 'Đã gia hạn thêm 30 ngày.' }));
+                    }
+                  }}>
+                  Gia hạn 30 ngày
+                </button>
+                <button type="button" disabled={busyId === l.id}
+                  className="rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-60"
+                  onClick={async () => {
+                    if (!window.confirm(`Rút tin “${l.title}” khỏi sàn? Tin sẽ biến mất khỏi tìm kiếm.`)) return;
+                    if (await call(l, `/me/listings/${l.id}/withdraw`, 'POST')) {
+                      setNotice((n) => ({ ...n, [l.id]: 'Đã rút tin.' }));
+                    }
+                  }}>
+                  Rút tin
+                </button>
+              </div>
+            )}
+            {expired && <p className="mt-2 text-sm font-medium text-amber-deep">Tin đã hết hạn và tạm ẩn khỏi tìm kiếm. Gia hạn để hiện lại.</p>}
+            {notice[l.id] && <p role="status" className="mt-2 text-sm font-medium text-petrol">{notice[l.id]}</p>}
+            {error[l.id] && <p role="alert" className="mt-2 text-sm font-medium text-red-700">{error[l.id]}</p>}
+            {editingId === l.id && available && (
+              <EditForm listing={l} busy={busyId === l.id}
+                onSubmit={async (body) => {
+                  if (await call(l, `/me/listings/${l.id}`, 'PUT', body)) {
+                    setEditingId(null);
+                    setNotice((n) => ({ ...n, [l.id]: 'Đã lưu thay đổi.' }));
+                  }
+                }} />
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function EditForm({ listing, busy, onSubmit }: {
+  listing: Listing; busy: boolean; onSubmit: (body: unknown) => Promise<void>;
+}) {
+  const [price, setPrice] = useState(String(listing.priceVnd));
+  const [grade, setGrade] = useState(listing.conditionGrade);
+  const [note, setNote] = useState(listing.note ?? '');
+  const [campusArea, setCampusArea] = useState(listing.campusArea ?? '');
+  const [acceptCash, setAcceptCash] = useState(listing.acceptCash);
+  const [acceptTransfer, setAcceptTransfer] = useState(listing.acceptTransfer);
+  const [items, setItems] = useState<Record<string, string>>(() =>
+    Object.fromEntries(listing.conditionItems.map((i) => [i.itemCode, i.valueCode])));
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    await onSubmit({
+      priceVnd: Number(price.replaceAll('.', '')) || 0,
+      conditionGrade: grade,
+      acceptCash, acceptTransfer,
+      campusArea: campusArea.trim() || null,
+      note,
+      conditionItems: CHECKLIST.map((item) => ({
+        itemCode: item.itemCode,
+        valueCode: items[item.itemCode] ?? item.options[0].value,
+      })),
+    });
+  }
+
+  return (
+    <form className="mt-4 space-y-3 border-t border-cardline pt-4" onSubmit={submit}>
+      {listing.type === 'SELL' && (
+        <label className="block">
+          <span className="mb-1 block text-sm font-semibold text-ink">Giá bán (đồng)</span>
+          <input className={inputClass} inputMode="numeric" required value={price}
+            onChange={(e) => setPrice(e.target.value)} />
+        </label>
+      )}
+      <label className="block">
+        <span className="mb-1 block text-sm font-semibold text-ink">Mức tình trạng</span>
+        <select className={inputClass} value={grade} onChange={(e) => setGrade(e.target.value)}>
+          {Object.entries(GRADE_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
+        </select>
+      </label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {CHECKLIST.map((item) => (
+          <label key={item.itemCode} className="block">
+            <span className="mb-1 block text-sm font-semibold text-ink">{item.label}</span>
+            <select className={inputClass} value={items[item.itemCode] ?? item.options[0].value}
+              onChange={(e) => setItems((v) => ({ ...v, [item.itemCode]: e.target.value }))}>
+              {item.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </label>
+        ))}
+      </div>
+      <label className="block">
+        <span className="mb-1 block text-sm font-semibold text-ink">Mô tả</span>
+        <textarea className={inputClass} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+        <span className="mt-1 block text-xs text-muted">Không ghi số điện thoại, email hay liên kết mạng xã hội; liên hệ mở theo giao dịch.</span>
+      </label>
+      <label className="block">
+        <span className="mb-1 block text-sm font-semibold text-ink">Khu vực giao nhận</span>
+        <input className={inputClass} value={campusArea} onChange={(e) => setCampusArea(e.target.value)} />
+      </label>
+      <div className="flex flex-wrap gap-4 text-sm text-ink">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={acceptCash} onChange={(e) => setAcceptCash(e.target.checked)} />
+          Nhận tiền mặt
+        </label>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={acceptTransfer} onChange={(e) => setAcceptTransfer(e.target.checked)} />
+          Nhận chuyển khoản
+        </label>
+      </div>
+      <button type="submit" disabled={busy}
+        className="rounded-full bg-amber px-5 py-2 font-bold text-petrol-deep disabled:cursor-not-allowed disabled:opacity-60">
+        {busy ? 'Đang lưu…' : 'Lưu thay đổi'}
+      </button>
+    </form>
+  );
+}
