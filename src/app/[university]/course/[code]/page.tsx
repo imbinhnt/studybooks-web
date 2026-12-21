@@ -120,11 +120,11 @@ export default async function CoursePage({ params }: { params: Promise<{ univers
         <div className="card mt-4 p-5">
           <p className="text-sm text-muted">
             Môn này chưa có sách chuẩn trong danh mục. Bạn có sách của môn này? Đăng tin để sinh viên
-            khác tìm thấy, hoặc đăng ký báo khi có sách.
+            khác tìm thấy.
           </p>
           <div className="mt-3 flex gap-2">
             <Link href="/sell" className="rounded-xl bg-amber px-4 py-2 text-sm font-semibold text-petrol-deep">Đăng tin bán sách</Link>
-            <Link href={`/search?course=${course.code}`} className="rounded-xl border border-teal px-4 py-2 text-sm font-semibold text-teal">Báo khi có sách</Link>
+            <Link href={`/search?course=${course.code}`} className="rounded-xl border border-teal px-4 py-2 text-sm font-semibold text-teal">Tìm tin của môn này</Link>
           </div>
         </div>
       ) : (
