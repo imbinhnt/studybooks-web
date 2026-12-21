@@ -181,6 +181,7 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
             Email trường{user.universityCode ? ` ${user.universityCode}` : ''} — chờ xác minh hộp thư để nhận huy hiệu xác minh.
           </p>
         )}
+        <ProfileNameForm />
         <MyContact token={accessToken} />
         <h2 className="mt-8 text-lg font-bold text-petrol">Tin của tôi</h2>
         {myListings.length === 0 ? (
@@ -286,5 +287,51 @@ function LoginForm() {
         </p>
       </form>
     </section>
+  );
+}
+
+
+function ProfileNameForm() {
+  const { user, updateDisplayName } = useAuth();
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => { if (user) setName(user.displayName); }, [user]);
+
+  async function save() {
+    setBusy(true); setError(''); setSaved(false);
+    try {
+      await updateDisplayName(name.trim());
+      setSaved(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Lưu tên hiển thị thất bại');
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <div className="mt-6">
+      <label htmlFor="display-name" className="text-sm font-semibold text-ink">Tên hiển thị</label>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <input
+          id="display-name"
+          value={name}
+          onChange={(e) => { setName(e.target.value); setSaved(false); }}
+          maxLength={120}
+          className="min-w-0 flex-1 rounded-xl border border-cardline bg-white px-4 py-2 text-ink outline-none focus:border-petrol"
+        />
+        <button
+          type="button"
+          disabled={busy || !name.trim()}
+          onClick={() => void save()}
+          className="rounded-full bg-amber px-4 py-2 text-sm font-bold text-petrol-deep disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {busy ? 'Đang lưu…' : 'Lưu tên'}
+        </button>
+      </div>
+      {saved && <p className="mt-2 text-sm font-medium text-mint-ink">Đã lưu tên hiển thị mới.</p>}
+      {error && <p role="alert" className="mt-2 text-sm font-medium text-red-700">{error}</p>}
+    </div>
   );
 }

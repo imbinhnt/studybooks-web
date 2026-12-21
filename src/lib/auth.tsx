@@ -18,6 +18,7 @@ type AuthState = {
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, displayName: string) => Promise<void>;
   logout: () => Promise<void>;
+  updateDisplayName: (displayName: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -91,7 +92,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
-  return <AuthContext.Provider value={{ user, accessToken, login, register, logout }}>{children}</AuthContext.Provider>;
+  const updateDisplayName = useCallback(async (displayName: string) => {
+    const res = await fetch(`${API_BASE}/me/profile`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+      body: JSON.stringify({ displayName }),
+    });
+    if (!res.ok) throw new Error(await parseError(res));
+    setUser((await res.json()).data);
+  }, [accessToken]);
+
+  return <AuthContext.Provider value={{ user, accessToken, login, register, logout, updateDisplayName }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthState {
