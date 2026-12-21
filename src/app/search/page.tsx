@@ -246,25 +246,26 @@ function SearchContent() {
           <Link href="/sell" className="mt-4 inline-block rounded-full bg-amber px-5 py-2 font-bold text-petrol-deep">Đăng tin</Link>
         </div>
       ) : (
-        <div className="mt-6 grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => (
-            <article key={item.listingId} className="card min-w-0 break-words p-5">
+            <article key={item.listingId} className="card flex h-full min-w-0 flex-col break-words p-5">
               <p className="mb-3 flex items-start gap-2 text-sm font-medium text-petrol">
                 <span className="chip">{item.universityCode}</span>
-                <span className="min-w-0">{item.universityName}</span>
+                <span className="line-clamp-1 min-w-0">{item.universityName}</span>
               </p>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+              <p className="line-clamp-2 text-xs font-bold uppercase tracking-[0.12em] text-muted">
                 <Link href={`/${item.universityCode.toLowerCase()}/course/${item.courseCode}`} className="hover:underline">
                   {item.courseCode} · {item.courseName}
                 </Link>
                 {item.courseTypicalSemester ? ` · thường học ở học kỳ ${item.courseTypicalSemester}` : ''}
               </p>
-              <h3 className="mt-2 text-[17px] font-semibold leading-snug text-ink">{item.title}</h3>
-              <p className="mt-1 text-sm text-muted">{item.author ?? ''}{item.editionYear ? ` · ${item.editionYear}` : ''}</p>
-              <p className="mt-3 text-xl font-extrabold text-petrol">
+              <h3 title={item.title} className="mt-2 line-clamp-2 text-[17px] font-semibold leading-snug text-ink">{item.title}</h3>
+              <p className="mt-1 line-clamp-1 min-h-5 text-sm text-muted">{item.author ?? ''}{item.editionYear ? ` · ${item.editionYear}` : ''}</p>
+              <div className="mt-auto pt-3">
+              <p className="text-xl font-extrabold text-petrol">
                 {item.type === 'GIFT' ? 'Tặng miễn phí' : item.type === 'EXCHANGE' ? 'Đổi sách' : formatVnd(item.priceVnd)}
               </p>
-              <p className="mt-1 text-sm text-muted">
+              <p className="mt-1 line-clamp-2 text-sm text-muted">
                 {TYPE_LABELS[item.type] ?? item.type} · {originalityLabels[item.originality] ?? item.originality} · Tình trạng: {GRADE_LABELS[item.conditionGrade] ?? item.conditionGrade} · {item.sellerName}
                 {item.sellerEmailVerified ? ' · Email trường đã xác minh' : ''}
               </p>
@@ -273,8 +274,9 @@ function SearchContent() {
                   ? <>Chủ tin: <span className="font-semibold text-amber-deep">★ {item.sellerRatingAverage.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span> ({item.sellerRatingCount} đánh giá)</>
                   : 'Chủ tin chưa có đánh giá'}
               </p>
-              <p className="mt-1 text-xs text-muted">{MATCH_REASON_LABELS[item.matchReason] ?? ''}</p>
+              <p className="mt-1 line-clamp-1 min-h-4 text-xs text-muted">{MATCH_REASON_LABELS[item.matchReason] ?? ''}</p>
               <OrderActions item={item} />
+              </div>
             </article>
           ))}
         </div>

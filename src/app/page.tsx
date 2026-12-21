@@ -44,10 +44,10 @@ export default async function HomePage() {
         </p>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {sorted.map((f) => (
-            <Link key={f.code} href={`/faculty/${f.code}`} className="card group p-5">
+            <Link key={f.code} href={`/faculty/${f.code}`} className="card group flex h-full flex-col p-5">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">{f.code}</p>
-              <h3 className="mt-1 text-[17px] font-semibold text-petrol group-hover:text-teal">{f.name}</h3>
-              <p className="mt-2 text-sm text-muted">
+              <h3 title={f.name} className="mt-1 line-clamp-2 text-[17px] font-semibold text-petrol group-hover:text-teal">{f.name}</h3>
+              <p className="mt-auto pt-2 text-sm text-muted">
                 {f.courseCount} môn học
                 {f.listingCount > 0 ? ` · ${f.listingCount} tin đang bán` : ' · chưa có tin bán'}
               </p>
