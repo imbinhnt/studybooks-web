@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth';
+import NotificationBell from './NotificationBell';
 
 export default function Header() {
   const { user } = useAuth();
@@ -18,6 +19,7 @@ export default function Header() {
           {user?.role === 'ADMIN' && (
             <Link href="/admin" className="hover:text-petrol">Quản trị</Link>
           )}
+          {user && <NotificationBell key={user.id} />}
           <Link href="/account" className="truncate hover:text-petrol">
             {user ? user.displayName : 'Tài khoản'}
           </Link>
