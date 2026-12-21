@@ -118,7 +118,7 @@ export default function SellPage() {
         </label>
         {freeTitle ? (
           <>
-            <input className={inputClass} placeholder="Tên sách (nhập đúng bìa sách)" value={title} onChange={(e) => setTitle(e.target.value)} required />
+            <input className={inputClass} maxLength={200} placeholder="Tên sách (nhập đúng bìa sách, tối đa 200 ký tự)" value={title} onChange={(e) => setTitle(e.target.value)} required />
             <input className={inputClass} placeholder="Tác giả (nếu có)" value={author} onChange={(e) => setAuthor(e.target.value)} />
           </>
         ) : (
@@ -129,7 +129,7 @@ export default function SellPage() {
         )}
         {type === 'SELL' && (
           <>
-            <input className={inputClass} type="number" min={1000} step={1000} placeholder="Giá bán (đ) — là toàn bộ số tiền người mua trả" value={price} onChange={(e) => setPrice(e.target.value)} required />
+            <input className={inputClass} type="number" min={1000} max={5000000} step={1000} placeholder="Giá bán (đ, tối đa 5.000.000) — là toàn bộ số tiền người mua trả" value={price} onChange={(e) => setPrice(e.target.value)} required />
             <div className="flex flex-wrap gap-4 text-sm text-ink">
               <span className="font-semibold">Thanh toán chấp nhận:</span>
               <label className="flex items-center gap-2"><input type="checkbox" checked={acceptCash} onChange={(e) => setAcceptCash(e.target.checked)} /> Tiền mặt khi gặp</label>
@@ -164,7 +164,7 @@ export default function SellPage() {
         </div>
         <input className={inputClass} placeholder="Khu vực giao nhận dự kiến (cơ sở, ký túc xá…)" value={campusArea} onChange={(e) => setCampusArea(e.target.value)} />
         <div>
-          <textarea aria-label="Mô tả tin" className={inputClass} placeholder="Mô tả thêm (bản in, phụ kiện kèm theo…)" value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
+          <textarea aria-label="Mô tả tin" className={inputClass} maxLength={2000} placeholder="Mô tả thêm (bản in, phụ kiện kèm theo…, tối đa 2.000 ký tự)" value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
           <p className="mt-1 text-sm text-muted">Không ghi số điện thoại, email hay liên kết mạng xã hội trong mô tả. Liên hệ sẽ được chia sẻ riêng khi giao dịch được duyệt.</p>
         </div>
         {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>}
