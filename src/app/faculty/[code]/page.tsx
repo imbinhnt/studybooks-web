@@ -49,10 +49,10 @@ export default function FacultyPage() {
       {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
       <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {filtered.map((c) => (
-          <Link key={c.code} href={`/${(faculty?.universityCode ?? 'hcmue').toLowerCase()}/course/${c.code}`} className="card group p-5">
+          <Link key={c.code} href={`/${(faculty?.universityCode ?? 'hcmue').toLowerCase()}/course/${c.code}`} className="card group flex h-full flex-col p-5">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">{c.code}</p>
-            <h3 className="mt-1 text-[17px] font-semibold leading-snug text-petrol group-hover:text-teal">{c.name}</h3>
-            <p className="mt-2 text-sm text-muted">
+            <h3 title={c.name} className="mt-1 line-clamp-2 text-[17px] font-semibold leading-snug text-petrol group-hover:text-teal">{c.name}</h3>
+            <p className="mt-auto pt-2 text-sm text-muted">
               {c.typicalSemester ? `Thường học ở học kỳ ${c.typicalSemester} · ` : ''}
               {c.listingCount > 0
                 ? `${c.listingCount} tin đang bán`

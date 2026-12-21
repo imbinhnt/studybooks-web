@@ -130,14 +130,14 @@ export default async function CoursePage({ params }: { params: Promise<{ univers
       ) : (
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           {books.map((b) => (
-            <article key={b.id} className="card p-5">
-              <h3 className="text-[16px] font-semibold leading-snug text-petrol">{b.title}</h3>
-              {b.author && <p className="mt-1 text-sm text-ink">{b.author}</p>}
+            <article key={b.id} className="card flex h-full min-w-0 flex-col break-words p-5">
+              <h3 title={b.title} className="line-clamp-2 text-[16px] font-semibold leading-snug text-petrol">{b.title}</h3>
+              {b.author && <p className="mt-1 line-clamp-1 text-sm text-ink">{b.author}</p>}
               <p className="mt-1 text-sm text-muted">
                 {[b.publisher, b.editionYear].filter(Boolean).join(' · ')}
                 {b.isbn ? ` · ISBN ${b.isbn}` : ''}
               </p>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
+              <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
                 <span className="chip">{VERIFY_LABELS[b.verificationStatus] ?? b.verificationStatus}</span>
                 <Link href={`/search?course=${course.code}`} className="text-sm font-semibold text-teal hover:underline">
                   Xem tin bán cuốn này
@@ -154,9 +154,9 @@ export default async function CoursePage({ params }: { params: Promise<{ univers
       ) : (
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           {listings.map((l) => (
-            <article key={l.id} className="card min-w-0 break-words p-5">
-              <h3 className="text-[16px] font-semibold leading-snug text-petrol">{l.title}</h3>
-              <p className="mt-1 text-sm text-muted">
+            <article key={l.id} className="card flex h-full min-w-0 flex-col break-words p-5">
+              <h3 title={l.title} className="line-clamp-2 text-[16px] font-semibold leading-snug text-petrol">{l.title}</h3>
+              <p className="mt-auto pt-1 text-sm text-muted">
                 {l.type === 'GIFT' ? 'Tặng miễn phí' : l.type === 'EXCHANGE' ? 'Đổi sách' : `${l.priceVnd.toLocaleString('vi-VN')}đ`}
                 {' · '}{l.sellerName}
                 {course.typicalSemester ? ` · thường học ở học kỳ ${course.typicalSemester}` : ''}
