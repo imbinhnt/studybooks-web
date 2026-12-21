@@ -20,6 +20,8 @@ export interface FacultySummary {
   code: string;
   name: string;
   slug: string;
+  universityCode: string;
+  universityName: string;
   courseCount: number;
   listingCount: number;
 }
