@@ -43,11 +43,24 @@ function SearchContent() {
   const [type, setType] = useState(params.get('type') ?? '');
   const [sort, setSort] = useState(params.get('sort') ?? 'newest');
   const [items, setItems] = useState<SearchItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => { fetchFaculties().then(setFaculties).catch(() => setCatalogError(true)); }, []);
 
+  const PAGE_SIZE = 20;
+
+  function searchQuery(nextPage: number) {
+    return new URLSearchParams({
+      q, university, course, grade, type, sort,
+      page: String(nextPage), size: String(PAGE_SIZE),
+    });
+  }
+
+  // Đổi bộ lọc thì quay về trang đầu; "Xem thêm" nối trang kế tiếp vào danh sách hiện tại.
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
@@ -55,16 +68,41 @@ function SearchContent() {
     setError('');
     const query = new URLSearchParams({ q, university, course, grade, type, sort });
     window.history.replaceState(null, '', `/search?${query.toString()}`);
-    fetch(`${API_BASE}/search?${query.toString()}`, { signal })
+    fetch(`${API_BASE}/search?${searchQuery(0).toString()}`, { signal })
       .then(async (res) => {
         if (!res.ok) throw new Error('Tìm kiếm thất bại');
-        const { data } = await res.json();
-        if (!signal.aborted) setItems(data);
+        const { data, meta } = await res.json();
+        if (!signal.aborted) {
+          setItems(data);
+          setTotal(meta?.total ?? data.length);
+          setPage(0);
+        }
       })
       .catch(() => { if (!signal.aborted) setError('Không tải được kết quả tìm kiếm'); })
       .finally(() => { if (!signal.aborted) setLoading(false); });
     return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, university, course, grade, type, sort]);
+
+  async function loadMore() {
+    setLoadingMore(true);
+    setError('');
+    try {
+      const res = await fetch(`${API_BASE}/search?${searchQuery(page + 1).toString()}`);
+      if (!res.ok) throw new Error('Tìm kiếm thất bại');
+      const { data, meta } = await res.json();
+      setItems((current) => {
+        const seen = new Set(current.map((item) => item.listingId));
+        return [...current, ...data.filter((item: SearchItem) => !seen.has(item.listingId))];
+      });
+      setTotal(meta?.total ?? total);
+      setPage(page + 1);
+    } catch {
+      setError('Không tải thêm được kết quả, hãy thử lại');
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   const universities = new Map<string, string>();
   const courses = new Map<string, Set<string>>();
@@ -115,7 +153,7 @@ function SearchContent() {
         </select>
       </div>
       {catalogError && <p role="alert" className="mt-4 text-sm text-red-700">Không tải được danh sách trường và môn học. Vui lòng tải lại trang.</p>}
-      {error ? (
+      {error && items.length === 0 ? (
         <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>
       ) : loading ? (
         <p className="mt-8 text-muted">Đang tìm…</p>
@@ -128,7 +166,11 @@ function SearchContent() {
           <Link href="/sell" className="mt-4 inline-block rounded-full bg-amber px-5 py-2 font-bold text-petrol-deep">Đăng tin</Link>
         </div>
       ) : (
-        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <>
+        <p className="mt-6 text-sm text-muted" role="status">
+          Đang hiện {items.length} / {total} tin
+        </p>
+        <div className="mt-3 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => (
             <article key={item.listingId} className="card flex h-full min-w-0 flex-col break-words p-5">
               <p className="mb-3 flex items-start gap-2 text-sm font-medium text-petrol">
@@ -162,6 +204,16 @@ function SearchContent() {
             </article>
           ))}
         </div>
+        {error && <p role="alert" className="mt-4 text-center text-sm font-medium text-red-700">{error}</p>}
+        {items.length < total && (
+          <div className="mt-8 text-center">
+            <button onClick={() => void loadMore()} disabled={loadingMore}
+              className="rounded-full border border-teal px-6 py-2 font-semibold text-teal disabled:opacity-50">
+              {loadingMore ? 'Đang tải…' : `Xem thêm (${total - items.length} tin nữa)`}
+            </button>
+          </div>
+        )}
+        </>
       )}
     </section>
   );
