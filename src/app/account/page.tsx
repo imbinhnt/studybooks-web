@@ -6,6 +6,7 @@ import { MyContact, PartnerContact } from './Contact';
 import { OrderRating, type MyRating } from './Rating';
 import MyListings from './MyListings';
 import OrderTimeline from './OrderTimeline';
+import PaymentSimulator from './PaymentSimulator';
 import { GRADE_LABELS, LISTING_STATUS_LABELS, ORDER_STATUS_LABELS, TYPE_LABELS, fetchMyListings, formatVnd, type Listing } from '@/lib/listings';
 
 const inputClass = 'w-full rounded-xl border border-cardline bg-white px-4 py-3 text-ink outline-none focus:border-petrol';
@@ -127,7 +128,8 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
           <button onClick={() => void orderAction(o.id, 'withdraw')} className="rounded-full border border-teal px-4 py-1 text-sm font-semibold text-teal">Rút yêu cầu</button>
         )}
         {o.status === 'AWAITING_PAYMENT' && (
-          <button onClick={() => void orderAction(o.id, 'report-paid')} className="rounded-full bg-amber px-4 py-1 text-sm font-bold text-petrol-deep">Tôi đã chuyển khoản</button>
+          <PaymentSimulator orderId={o.id} token={accessToken}
+            onChanged={() => setRevision((v) => v + 1)} />
         )}
         {o.status === 'AWAITING_HANDOVER' && (
           <button onClick={() => void orderAction(o.id, 'confirm-handover')} className="rounded-full bg-amber px-4 py-1 text-sm font-bold text-petrol-deep">Đã nhận sách</button>
