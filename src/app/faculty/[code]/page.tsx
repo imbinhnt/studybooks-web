@@ -58,7 +58,7 @@ export default function FacultyPage() {
                 ? `${c.listingCount} tin đang bán`
                 : c.bookCount > 0
                   ? `${c.bookCount} sách chuẩn · chưa có tin bán`
-                  : 'Chưa có sách — bấm để đăng ký báo khi có'}
+                  : 'Chưa có sách chuẩn · chưa có tin bán'}
             </p>
           </Link>
         ))}

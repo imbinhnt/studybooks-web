@@ -128,8 +128,26 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
           <button onClick={() => void orderAction(o.id, 'withdraw')} className="rounded-full border border-teal px-4 py-1 text-sm font-semibold text-teal">Rút yêu cầu</button>
         )}
         {o.status === 'AWAITING_PAYMENT' && (
-          <PaymentSimulator orderId={o.id} token={accessToken}
-            onChanged={() => setRevision((v) => v + 1)} />
+          <>
+            <div className="w-full">
+              <button
+                onClick={() => {
+                  const amount = formatVnd(o.listingType === 'EXCHANGE' ? o.topUpVnd : o.priceVnd);
+                  if (window.confirm(`Xác nhận bạn đã chuyển khoản ${amount} ngoài hệ thống? Chủ tin vẫn phải xác nhận đã nhận tiền trước khi bàn giao.`)) {
+                    void orderAction(o.id, 'report-paid');
+                  }
+                }}
+                className="rounded-full bg-amber px-4 py-1 text-sm font-bold text-petrol-deep"
+              >
+                Tôi đã chuyển khoản
+              </button>
+              <p className="mt-1 text-xs text-muted">
+                Chuyển khoản thật do hai bên tự thực hiện ngoài hệ thống; bấm nút này để báo đã trả, chủ tin xác nhận đã nhận tiền rồi mới bàn giao. Hoặc dùng bộ mô phỏng bên dưới khi trình diễn.
+              </p>
+            </div>
+            <PaymentSimulator orderId={o.id} token={accessToken}
+              onChanged={() => setRevision((v) => v + 1)} />
+          </>
         )}
         {o.status === 'AWAITING_HANDOVER' && (
           <button onClick={() => void orderAction(o.id, 'confirm-handover')} className="rounded-full bg-amber px-4 py-1 text-sm font-bold text-petrol-deep">Đã nhận sách</button>
