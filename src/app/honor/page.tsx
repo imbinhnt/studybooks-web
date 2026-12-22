@@ -48,9 +48,9 @@ function initials(name: string) {
 
 function MemberCard({ e, kind }: { e: HonorEntry; kind: 'trusted' | 'giver' }) {
   return (
-    <li className="rounded-2xl border border-cardline bg-white p-4">
+    <li className="rounded-[10px] border border-cardline bg-white p-3">
       <div className="flex items-start gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-petrol text-sm font-extrabold text-white">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-petrol text-xs font-extrabold text-white">
           {initials(e.displayName)}
         </span>
         <div className="min-w-0">
@@ -70,10 +70,6 @@ function MemberCard({ e, kind }: { e: HonorEntry; kind: 'trusted' | 'giver' }) {
                   ? ` · Hoàn tất ${Math.round(e.completionRate * 100)}%` : '')
               : `${e.cappedGifts} sách tặng đã hoàn tất`}
           </p>
-          <Link href={`/seller/${e.userId}`}
-            className="mt-2 inline-block text-sm font-semibold text-teal hover:text-petrol">
-            Xem hồ sơ
-          </Link>
         </div>
       </div>
     </li>
@@ -123,7 +119,7 @@ export default async function HonorPage({
           </p>
         </div>
       ) : (
-        <ul className="mt-3 space-y-3">
+        <ul className="mt-3 space-y-2">
           {trusted.slice(0, 10).map((e) => <MemberCard key={e.userId} e={e} kind="trusted" />)}
         </ul>
       )}
