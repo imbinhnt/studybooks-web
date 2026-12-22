@@ -29,6 +29,8 @@ type Order = {
   status: string;
   buyerName: string;
   sellerName: string;
+  buyerId: number | null;
+  sellerId: number | null;
   expiresAt: string;
   buyerHandoverConfirmed?: boolean;
   proposal?: boolean;
@@ -473,6 +475,7 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
 
   function orderCard(o: Order, side: 'buyer' | 'seller') {
     const partnerName = side === 'buyer' ? o.sellerName : o.buyerName;
+    const partnerId = side === 'buyer' ? o.sellerId : o.buyerId;
     const method = o.paymentMethod === 'CASH' ? 'Tiền mặt khi gặp'
       : o.paymentMethod ? 'Chuyển khoản/ví' : null;
     return (
@@ -484,7 +487,16 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
         <p className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-muted">
           <span className="text-base font-extrabold text-petrol">{orderAmount(o)}</span>
           {method && <span>· {method}</span>}
-          <span>· {side === 'buyer' ? 'Người bán' : 'Người yêu cầu'}: <span className="font-semibold text-ink">{partnerName}</span></span>
+          <span>· {side === 'buyer' ? 'Người bán' : 'Người yêu cầu'}:{' '}
+            {partnerId ? (
+              <Link href={`/seller/${partnerId}`}
+                className="font-semibold text-teal hover:text-petrol hover:underline">
+                {partnerName}
+              </Link>
+            ) : (
+              <span className="font-semibold text-ink">{partnerName}</span>
+            )}
+          </span>
           <span>· Đơn #{o.id}</span>
           {OPEN_STATUSES.includes(o.status) && o.expiresAt && (
             <span>· Hạn xử lý {new Date(o.expiresAt).toLocaleDateString('vi-VN')}</span>
