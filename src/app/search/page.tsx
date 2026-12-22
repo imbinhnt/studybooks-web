@@ -167,8 +167,11 @@ function SearchContent() {
           <p className="text-balance font-semibold text-ink">
             {university ? `Không có tin phù hợp tại ${universities.get(university) ?? university}` : 'Chưa có sách nào khớp với tìm kiếm'}
           </p>
-          <p className="mt-2 text-sm text-muted">Thử bỏ bớt bộ lọc, hoặc đăng tin bán cuốn sách bạn đang có.</p>
-          <Link href="/sell" className="mt-4 inline-block rounded-full bg-amber px-5 py-2 font-bold text-petrol-deep">Đăng tin</Link>
+          <p className="mt-2 text-sm text-muted">Thử bỏ bớt bộ lọc, đăng tin tìm sách để nhận thông báo khi có sách khớp, hoặc đăng tin bán cuốn sách bạn đang có.</p>
+          <span className="mt-4 flex flex-wrap justify-center gap-2">
+            <Link href="/account" className="inline-block rounded-full bg-amber px-5 py-2 font-bold text-petrol-deep">Đăng tin tìm sách</Link>
+            <Link href="/sell" className="inline-block rounded-full border border-teal px-5 py-2 font-bold text-teal">Đăng tin bán</Link>
+          </span>
         </div>
       ) : (
         <>

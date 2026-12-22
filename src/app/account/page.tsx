@@ -6,6 +6,7 @@ import { useAuth, type User } from '@/lib/auth';
 import { MyContact, PartnerContact } from './Contact';
 import { OrderRating, type MyRating } from './Rating';
 import MyListings from './MyListings';
+import MyWants from './MyWants';
 import OrderTimeline from './OrderTimeline';
 import HandoverImages from './HandoverImages';
 import PaymentSimulator from './PaymentSimulator';
@@ -47,6 +48,8 @@ const NOTIFICATION_LABELS: Record<string, string> = {
   ORDER_ACCEPTED: 'Yêu cầu được duyệt',
   ORDER_REJECTED: 'Yêu cầu bị từ chối',
   ORDER_COMPLETED: 'Giao dịch hoàn tất',
+  WANT_MATCH: 'Có sách khớp nhu cầu',
+  WANT_DEMAND: 'Có người tìm sách môn này',
 };
 
 const OPEN_STATUSES = [
@@ -707,6 +710,7 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
                 onChanged={() => setRevision((v) => v + 1)} />
             )}
             <Pager page={listingsPage} total={listingsTotal} onPage={setListingsPage} />
+            <MyWants token={accessToken} />
           </SectionCard>
 
         </div>
