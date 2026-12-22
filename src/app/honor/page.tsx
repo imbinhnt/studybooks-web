@@ -4,7 +4,7 @@ import { API_BASE } from '@/lib/api';
 import TrustedBadge from '@/components/TrustedBadge';
 
 export const metadata: Metadata = {
-  title: 'Cộng đồng uy tín | StudyBooks',
+  title: 'Cộng đồng | StudyBooks',
   description: 'Thành viên uy tín và người tặng sách nhiều nhất trên StudyBooks, theo khoa.',
 };
 
@@ -46,7 +46,7 @@ export default async function HonorPage({
   if (!board) {
     return (
       <section className="card mx-auto max-w-2xl p-8 text-center">
-        <h1 className="text-xl font-bold text-petrol">Chưa tải được trang cộng đồng uy tín</h1>
+        <h1 className="text-xl font-bold text-petrol">Chưa tải được trang cộng đồng</h1>
         <p className="mt-2 text-sm text-muted">Vui lòng thử lại sau.</p>
       </section>
     );
@@ -54,7 +54,7 @@ export default async function HonorPage({
   const c = board.criteria;
   return (
     <section>
-      <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">Cộng đồng uy tín</p>
+      <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">Cộng đồng</p>
       <h1 className="mt-1 text-2xl font-extrabold text-petrol">Thành viên uy tín của cộng đồng</h1>
       <p className="mt-2 max-w-3xl text-sm text-muted">
         Trang này ghi nhận đóng góp thật của sinh viên, không phải cuộc đua bán hàng.
