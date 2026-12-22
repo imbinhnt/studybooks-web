@@ -7,6 +7,7 @@ import { MyContact, PartnerContact } from './Contact';
 import { OrderRating, type MyRating } from './Rating';
 import MyListings from './MyListings';
 import OrderTimeline from './OrderTimeline';
+import HandoverImages from './HandoverImages';
 import PaymentSimulator from './PaymentSimulator';
 import { ORDER_STATUS_LABELS, fetchMyListings, formatVnd, type Listing } from '@/lib/listings';
 
@@ -357,6 +358,10 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
         )}
         <PartnerContact order={o} token={accessToken} />
         <OrderTimeline orderId={o.id} token={accessToken} />
+        {(o.status === 'AWAITING_HANDOVER' || o.status === 'COMPLETED' || o.status === 'DISPUTED') && (
+          <HandoverImages orderId={o.id} token={accessToken}
+            canUpload={o.status === 'AWAITING_HANDOVER'} />
+        )}
         {o.status === 'COMPLETED' && (
           <OrderRating orderId={o.id} partnerName={partnerName} token={accessToken}
             existing={myRatings.find((r) => r.orderId === o.id)}

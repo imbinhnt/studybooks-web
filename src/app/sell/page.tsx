@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useAuth } from '@/lib/auth';
-import { fetchFaculties, type FacultyView as Faculty } from '@/lib/api';
+import { API_BASE, fetchFaculties, type FacultyView as Faculty } from '@/lib/api';
 import { CHECKLIST, GRADE_LABELS, TYPE_LABELS, createListing, fetchCourseBooks, type Book, type Listing } from '@/lib/listings';
 
 const inputClass = 'w-full rounded-xl border border-cardline bg-white px-4 py-3 text-ink outline-none focus:border-petrol';
@@ -29,6 +29,7 @@ export default function SellPage() {
   const [error, setError] = useState('');
   const [created, setCreated] = useState<Listing | null>(null);
   const [busy, setBusy] = useState(false);
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
 
   useEffect(() => { fetchFaculties().then(setFaculties).catch(() => setError('Không tải được danh mục môn')); }, []);
   useEffect(() => {
@@ -86,6 +87,19 @@ export default function SellPage() {
         note,
         conditionItems: CHECKLIST.map((c) => ({ itemCode: c.itemCode, valueCode: items[c.itemCode] ?? c.options[0].value })),
       });
+      if (imageFiles.length > 0) {
+        const form = new FormData();
+        imageFiles.slice(0, 5).forEach((f) => form.append('files', f));
+        const imgRes = await fetch(`${API_BASE}/me/listings/${listing.id}/images`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${accessToken}` },
+          body: form,
+        });
+        if (!imgRes.ok) {
+          const imgBody = await imgRes.json().catch(() => null);
+          throw new Error(imgBody?.error?.message ?? 'Tin đã đăng nhưng ảnh chưa tải được, hãy thêm ảnh ở Tin của tôi');
+        }
+      }
       setCreated(listing);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Đăng tin thất bại');
@@ -163,6 +177,17 @@ export default function SellPage() {
           )}
         </div>
         <input className={inputClass} placeholder="Khu vực giao nhận dự kiến (cơ sở, ký túc xá…)" value={campusArea} onChange={(e) => setCampusArea(e.target.value)} />
+        <div>
+          <span className="block text-sm font-semibold text-ink">Ảnh sách (tối đa 5, ảnh đầu làm bìa)</span>
+          <input type="file" accept="image/jpeg,image/png" multiple aria-label="Ảnh sách"
+            onChange={(e) => setImageFiles(Array.from(e.target.files ?? []).slice(0, 5))}
+            className="mt-1 block w-full text-sm" />
+          <p className="mt-1 text-sm text-muted">
+            Chụp bìa, gáy và trang trong để người mua tin tưởng. JPEG hoặc PNG, mỗi ảnh tối đa 5 MB;
+            thông tin vị trí trong ảnh sẽ bị xóa.
+            {imageFiles.length > 0 ? ` Đã chọn ${imageFiles.length} ảnh.` : ''}
+          </p>
+        </div>
         <div>
           <textarea aria-label="Mô tả tin" className={inputClass} maxLength={2000} placeholder="Mô tả thêm (bản in, phụ kiện kèm theo…, tối đa 2.000 ký tự)" value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
           <p className="mt-1 text-sm text-muted">Không ghi số điện thoại, email hay liên kết mạng xã hội trong mô tả. Liên hệ sẽ được chia sẻ riêng khi giao dịch được duyệt.</p>

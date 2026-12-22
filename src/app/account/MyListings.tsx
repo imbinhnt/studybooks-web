@@ -6,6 +6,8 @@ import {
   CHECKLIST, GRADE_LABELS, LISTING_STATUS_LABELS, TYPE_LABELS, formatVnd, type Listing,
 } from '@/lib/listings';
 
+import ListingImageEditor from './ListingImageEditor';
+
 const inputClass = 'w-full rounded-xl border border-cardline bg-white px-4 py-3 text-ink outline-none focus:border-petrol';
 
 const LISTING_BADGE_CLASSES: Record<string, string> = {
@@ -124,6 +126,10 @@ export default function MyListings({ token, listings, onChanged }: {
             {expired && <p className="mt-2 text-sm font-medium text-amber-deep">Tin đã hết hạn và tạm ẩn khỏi tìm kiếm. Gia hạn để hiện lại.</p>}
             {notice[l.id] && <p role="status" className="mt-2 text-sm font-medium text-petrol">{notice[l.id]}</p>}
             {error[l.id] && <p role="alert" className="mt-2 text-sm font-medium text-red-700">{error[l.id]}</p>}
+            {available && (
+              <ListingImageEditor token={token} listingId={l.id}
+                images={l.images ?? []} onChanged={onChanged} />
+            )}
             {editingId === l.id && available && (
               <EditForm listing={l} busy={busyId === l.id}
                 onSubmit={async (body) => {

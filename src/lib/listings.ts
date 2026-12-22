@@ -2,6 +2,8 @@ import { API_BASE } from './api';
 
 export type Book = { id: number; title: string; author: string | null; publisher: string | null; editionYear: number | null };
 
+export type ListingImage = { id: number; url: string; sortOrder: number; illustration: boolean };
+
 export type Listing = {
   id: number;
   book: Book | null;
@@ -23,6 +25,7 @@ export type Listing = {
   conditionItems: { itemCode: string; valueCode: string }[];
   createdAt: string;
   expiresAt: string;
+  images?: ListingImage[];
 };
 
 export const GRADE_LABELS: Record<string, string> = {
