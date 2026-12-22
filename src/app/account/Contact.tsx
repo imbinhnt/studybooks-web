@@ -81,7 +81,7 @@ export function MyContact({ token }: { token: string }) {
             value={value ?? ''} disabled={saving || value === undefined}
             onChange={(e) => { setValue(e.target.value); setNotice(''); setSaveError(''); }} />
           <div className="flex flex-wrap items-center gap-3">
-            <button disabled={saving || value === undefined} className="rounded-full bg-amber px-4 py-2 text-sm font-bold text-petrol-deep disabled:opacity-60">
+            <button disabled={saving || value === undefined} className="rounded-[10px] bg-petrol px-4 py-2 text-sm font-bold text-white disabled:opacity-60">
               {saving ? 'Đang lưu…' : 'Lưu liên hệ'}
             </button>
             <span className="text-xs text-muted">Để trống rồi lưu để xóa.</span>

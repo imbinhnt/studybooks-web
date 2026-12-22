@@ -116,7 +116,7 @@ export function OrderRating({ orderId, partnerName, token, existing, onRated }: 
         type="button"
         disabled={busy}
         onClick={() => void submit()}
-        className="mt-3 rounded-full bg-amber px-4 py-2 text-sm font-bold text-petrol-deep disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-3 rounded-[10px] bg-petrol px-4 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
       >
         {busy ? 'Đang gửi…' : 'Gửi đánh giá'}
       </button>

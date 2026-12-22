@@ -40,7 +40,7 @@ export default function OrderTimeline({ orderId, token }: { orderId: number; tok
             const current = i === entries.length - 1;
             return (
               <li key={`${entry.status}-${entry.at}-${i}`} className="relative pb-3 last:pb-0">
-                <span aria-hidden className={`absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full ${current ? 'bg-amber' : 'bg-teal'}`} />
+                <span aria-hidden className={`absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full ${current ? 'bg-petrol' : 'bg-teal'}`} />
                 <p className={`text-sm ${current ? 'font-bold text-ink' : 'text-ink'}`}>{entry.label}</p>
                 <p className="text-xs text-muted">
                   {new Date(entry.at).toLocaleString('vi-VN')}
