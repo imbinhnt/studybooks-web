@@ -18,7 +18,7 @@ export default function TrustedBadge() {
       {open && (
         <span
           role="tooltip"
-          className="absolute left-0 top-full z-30 mt-1 w-64 max-w-[80vw] rounded-xl border border-cardline bg-white p-3 text-left text-xs font-normal leading-relaxed text-ink shadow-lg"
+          className="fixed inset-x-4 bottom-4 z-50 w-auto sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-1 sm:w-64 rounded-xl border border-cardline bg-white p-3 text-left text-xs font-normal leading-relaxed text-ink shadow-lg"
         >
           Thành viên uy tín: tối thiểu 5 giao dịch hoàn tất hai phía (lặp lại với cùng
           một đối tác tính tối đa 2 lần), điểm đánh giá từ 4,5 sao với tối thiểu 3 đánh

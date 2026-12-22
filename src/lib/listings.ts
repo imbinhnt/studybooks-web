@@ -93,7 +93,7 @@ export async function fetchCourseBooks(courseCode: string): Promise<Book[]> {
 }
 
 export async function fetchMyListings(accessToken: string): Promise<Listing[]> {
-  const res = await fetch(`${API_BASE}/me/listings`, { headers: { Authorization: `Bearer ${accessToken}` } });
+  const res = await fetch(`${API_BASE}/me/listings?size=50`, { headers: { Authorization: `Bearer ${accessToken}` } });
   if (!res.ok) throw new Error('Không tải được tin của bạn');
   return (await res.json()).data;
 }

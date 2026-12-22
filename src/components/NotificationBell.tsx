@@ -33,7 +33,7 @@ export default function NotificationBell() {
   const load = useCallback(async () => {
     if (!accessToken) return;
     try {
-      const res = await fetch('/api/v1/me/notifications', {
+      const res = await fetch('/api/v1/me/notifications?size=10', {
         headers: { Authorization: `Bearer ${accessToken}` },
         cache: 'no-store',
       });
