@@ -135,19 +135,34 @@ function Pager({ page, total, onPage }: { page: number; total: number; onPage: (
   );
 }
 
-function StatusFilter({ label, value, options, onChange }: {
+function StatusFilter({ label, value, options, onChange, total }: {
   label: string; value: string;
   options: { value: string; label: string }[];
   onChange: (v: string) => void;
+  total?: number;
 }) {
+  const active = options.find((o) => o.value === value);
   return (
-    <label className="mb-3 flex items-center gap-2 text-sm text-ink">
-      {label}
-      <select value={value} onChange={(e) => onChange(e.target.value)}
-        className="min-w-0 rounded-xl border border-cardline bg-white px-3 py-1.5">
-        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
-    </label>
+    <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-ink">
+      <label className="flex items-center gap-2">
+        {label}
+        <select value={value} onChange={(e) => onChange(e.target.value)}
+          className="min-w-0 rounded-xl border border-cardline bg-white px-3 py-1.5">
+          {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      </label>
+      {value && (
+        <>
+          <span className="rounded-full bg-mint-bg px-2.5 py-1 text-xs font-bold text-petrol">
+            Đang lọc: {active?.label}{total !== undefined ? ` · ${total} kết quả` : ''}
+          </span>
+          <button type="button" onClick={() => onChange('')}
+            className="text-xs font-semibold text-teal hover:underline">
+            Bỏ lọc
+          </button>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -603,7 +618,7 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
           <SectionCard id="yeu-cau-den" title="Yêu cầu đến tin của tôi" count={salesTotal}
             description="Đơn người khác gửi tới tin của bạn. Duyệt, xác nhận thu tiền và bàn giao tại đây.">
             <StatusFilter label="Lọc trạng thái" value={salesFilter} options={ORDER_FILTER_OPTIONS}
-              onChange={(v) => { setSalesFilter(v); setSalesPage(0); }} />
+              onChange={(v) => { setSalesFilter(v); setSalesPage(0); }} total={salesTotal} />
             {mySales.length === 0 ? (
               <EmptyState text="Không có yêu cầu nào ở trạng thái đang lọc."
                 actionHref="/sell" actionLabel="Đăng tin bán sách" />
@@ -619,7 +634,7 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
           <SectionCard id="yeu-cau-cua-toi" title="Yêu cầu của tôi" count={ordersTotal}
             description="Đơn bạn gửi đi khi mua, đổi hoặc xin tặng sách, kèm thanh toán và đánh giá sau giao dịch.">
             <StatusFilter label="Lọc trạng thái" value={ordersFilter} options={ORDER_FILTER_OPTIONS}
-              onChange={(v) => { setOrdersFilter(v); setOrdersPage(0); }} />
+              onChange={(v) => { setOrdersFilter(v); setOrdersPage(0); }} total={ordersTotal} />
             {myOrders.length === 0 ? (
               <EmptyState text="Không có yêu cầu nào ở trạng thái đang lọc."
                 actionHref="/search" actionLabel="Tìm sách" />
@@ -648,7 +663,7 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
                 { value: 'WITHDRAWN', label: 'Đã rút' },
                 { value: 'HIDDEN_PENDING_REVIEW', label: 'Đang ẩn chờ xem xét' },
               ]}
-              onChange={(v) => { setListingsFilter(v); setListingsPage(0); }} />
+              onChange={(v) => { setListingsFilter(v); setListingsPage(0); }} total={listingsTotal} />
             <MyListings token={accessToken} listings={myListings}
               onChanged={() => setRevision((v) => v + 1)} />
             <Pager page={listingsPage} total={listingsTotal} onPage={setListingsPage} />
@@ -667,7 +682,7 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
                 { value: 'UNREAD', label: 'Chưa đọc' },
                 { value: 'READ', label: 'Đã đọc' },
               ]}
-              onChange={(v) => { setNotificationsFilter(v); setNotificationsPage(0); }} />
+              onChange={(v) => { setNotificationsFilter(v); setNotificationsPage(0); }} total={notificationsTotal} />
             {notifications.length === 0 ? (
               <p className="rounded-xl border border-dashed border-cardline px-4 py-6 text-center text-sm text-muted">
                 Chưa có thông báo nào. Khi có yêu cầu mới hoặc đơn được duyệt, thông báo sẽ hiện tại đây.
