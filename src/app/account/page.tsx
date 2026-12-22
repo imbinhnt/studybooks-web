@@ -107,6 +107,55 @@ function EmptyState({ text, actionHref, actionLabel }: {
   );
 }
 
+const PAGE_SIZE = 5;
+
+function Pager({ page, total, onPage }: { page: number; total: number; onPage: (p: number) => void }) {
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (total <= PAGE_SIZE) {
+    return total > 0
+      ? <p className="mt-3 text-xs text-muted">Đang hiện {total}/{total}</p>
+      : null;
+  }
+  const from = page * PAGE_SIZE + 1;
+  const to = Math.min(total, (page + 1) * PAGE_SIZE);
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+      <button type="button" disabled={page === 0} onClick={() => onPage(page - 1)}
+        className="rounded-full border border-teal px-3 py-1.5 font-semibold text-teal disabled:opacity-40">
+        Trước
+      </button>
+      <span className="text-muted">
+        Trang {page + 1}/{totalPages} · Đang hiện {from}–{to}/{total}
+      </span>
+      <button type="button" disabled={page + 1 >= totalPages} onClick={() => onPage(page + 1)}
+        className="rounded-full border border-teal px-3 py-1.5 font-semibold text-teal disabled:opacity-40">
+        Sau
+      </button>
+    </div>
+  );
+}
+
+function StatusFilter({ label, value, options, onChange }: {
+  label: string; value: string;
+  options: { value: string; label: string }[];
+  onChange: (v: string) => void;
+}) {
+  return (
+    <label className="mb-3 flex items-center gap-2 text-sm text-ink">
+      {label}
+      <select value={value} onChange={(e) => onChange(e.target.value)}
+        className="min-w-0 rounded-xl border border-cardline bg-white px-3 py-1.5">
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </label>
+  );
+}
+
+const ORDER_FILTER_OPTIONS = [
+  { value: '', label: 'Tất cả trạng thái' },
+  ...Object.entries(ORDER_STATUS_LABELS).map(([value, label]) => ({ value, label })),
+];
+
 export default function AccountPage() {
   const { user, accessToken } = useAuth();
   return user && accessToken
@@ -123,63 +172,90 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
   const [myRatings, setMyRatings] = useState<MyRating[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unread, setUnread] = useState(0);
+  const [ordersPage, setOrdersPage] = useState(0);
+  const [salesPage, setSalesPage] = useState(0);
+  const [listingsPage, setListingsPage] = useState(0);
+  const [notificationsPage, setNotificationsPage] = useState(0);
+  const [ordersFilter, setOrdersFilter] = useState('');
+  const [salesFilter, setSalesFilter] = useState('');
+  const [listingsFilter, setListingsFilter] = useState('');
+  const [notificationsFilter, setNotificationsFilter] = useState('');
+  const [ordersTotal, setOrdersTotal] = useState(0);
+  const [salesTotal, setSalesTotal] = useState(0);
+  const [listingsTotal, setListingsTotal] = useState(0);
+  const [notificationsTotal, setNotificationsTotal] = useState(0);
+  const [summary, setSummary] = useState({
+    availableListings: 0, allListings: 0, openOrders: 0,
+    completedOrders: 0, waitingSales: 0,
+  });
 
   const [revision, setRevision] = useState(0);
   const [ordersError, setOrdersError] = useState(false);
 
   useEffect(() => {
     const headers = { Authorization: 'Bearer ' + accessToken };
-    let controller: AbortController | undefined;
-    let timer: number | undefined;
-
-    async function readOrders(path: string, signal: AbortSignal): Promise<Order[]> {
-      const res = await fetch(path, { headers, signal, cache: 'no-store' });
+    let cancelled = false;
+    async function readPage(path: string): Promise<{ data: Order[]; total: number }> {
+      const res = await fetch(path, { headers, cache: 'no-store' });
       if (!res.ok) throw new Error('Không tải được đơn');
-      return (await res.json()).data;
+      const body = await res.json();
+      return { data: body.data, total: body.meta?.total ?? body.data.length };
     }
-
+    async function totalOf(path: string): Promise<number> {
+      const res = await fetch(path, { headers, cache: 'no-store' });
+      if (!res.ok) return 0;
+      const body = await res.json();
+      return body.meta?.total ?? body.data.length;
+    }
     async function refresh() {
-      controller?.abort();
-      window.clearTimeout(timer);
-      if (document.hidden) {
-        setMyOrders([]);
-        setMySales([]);
-        return;
-      }
-      controller = new AbortController();
-      const { signal } = controller;
       try {
         const [orders, sales] = await Promise.all([
-          readOrders('/api/v1/me/orders', signal),
-          readOrders('/api/v1/me/sales', signal),
+          readPage(`/api/v1/me/orders?page=${ordersPage}&size=${PAGE_SIZE}`
+            + (ordersFilter ? `&status=${ordersFilter}` : '')),
+          readPage(`/api/v1/me/sales?page=${salesPage}&size=${PAGE_SIZE}`
+            + (salesFilter ? `&status=${salesFilter}` : '')),
         ]);
-        if (signal.aborted) return;
-        setMyOrders(orders);
-        setMySales(sales);
+        if (cancelled) return;
+        setMyOrders(orders.data);
+        setOrdersTotal(orders.total);
+        setMySales(sales.data);
+        setSalesTotal(sales.total);
         setOrdersError(false);
-        // Đồng bộ khi phía bên kia duyệt, đóng đơn hoặc báo tranh chấp.
-        const closed = ['REJECTED', 'COMPLETED', 'CANCELLED', 'EXPIRED', 'DISPUTED'];
-        if ([...orders, ...sales].some((o) => !closed.includes(o.status))) {
-          timer = window.setTimeout(refresh, 10000);
-        }
+        const [summaryRes, available, allListings] = await Promise.all([
+          fetch('/api/v1/me/summary', { headers, cache: 'no-store' })
+            .then(async (res) => (res.ok ? (await res.json()).data : null))
+            .catch(() => null),
+          totalOf('/api/v1/me/listings?size=1&status=AVAILABLE'),
+          totalOf('/api/v1/me/listings?size=1'),
+        ]);
+        if (cancelled) return;
+        setSummary({
+          availableListings: available,
+          allListings,
+          openOrders: summaryRes?.openOrders ?? 0,
+          completedOrders: summaryRes?.completedOrders ?? 0,
+          waitingSales: summaryRes?.waitingSales ?? 0,
+        });
       } catch {
-        if (signal.aborted) return;
-        setMyOrders([]);
-        setMySales([]);
-        setOrdersError(true);
+        if (!cancelled) setOrdersError(true);
       }
     }
-
     void refresh();
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      controller?.abort();
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', refresh);
-    };
-  }, [accessToken, revision]);
+    const timer = window.setInterval(refresh, 15000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [accessToken, revision, ordersPage, salesPage, ordersFilter, salesFilter]);
 
-  useEffect(() => { fetchMyListings(accessToken).then(setMyListings).catch(() => undefined); }, [accessToken]);
+  useEffect(() => {
+    fetch(`/api/v1/me/listings?page=${listingsPage}&size=${PAGE_SIZE}`
+      + (listingsFilter ? `&status=${listingsFilter}` : ''), {
+      headers: { Authorization: 'Bearer ' + accessToken }, cache: 'no-store',
+    }).then(async (res) => {
+      if (!res.ok) return;
+      const body = await res.json();
+      setMyListings(body.data);
+      setListingsTotal(body.meta?.total ?? body.data.length);
+    }).catch(() => undefined);
+  }, [accessToken, listingsPage, listingsFilter, revision]);
 
   useEffect(() => {
     fetch('/api/v1/me/ratings', { headers: { Authorization: 'Bearer ' + accessToken }, cache: 'no-store' })
@@ -188,15 +264,19 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
   }, [accessToken]);
 
   useEffect(() => {
-    fetch('/api/v1/me/notifications', { headers: { Authorization: 'Bearer ' + accessToken }, cache: 'no-store' })
+    fetch(`/api/v1/me/notifications?page=${notificationsPage}&size=${PAGE_SIZE}`
+      + (notificationsFilter ? `&status=${notificationsFilter}` : ''), {
+      headers: { Authorization: 'Bearer ' + accessToken }, cache: 'no-store',
+    })
       .then(async (res) => {
         if (!res.ok) return;
         const body = await res.json();
         setNotifications(body.data);
+        setNotificationsTotal(body.meta?.total ?? body.data.length);
         setUnread(body.meta.unreadCount);
       })
       .catch(() => undefined);
-  }, [accessToken, revision]);
+  }, [accessToken, revision, notificationsPage, notificationsFilter]);
 
   async function markNotificationRead(item: Notification) {
     if (item.read) return;
@@ -373,17 +453,14 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
     );
   }
 
-  const availableListings = myListings.filter((l) => l.status === 'AVAILABLE').length;
-  const openOrders = [...myOrders, ...mySales].filter((o) => OPEN_STATUSES.includes(o.status)).length;
-  const completedOrders = [...myOrders, ...mySales].filter((o) => o.status === 'COMPLETED').length;
-  const waitingSales = mySales.filter((o) => o.status === 'REQUESTED').length;
+  const { availableListings, openOrders, completedOrders, waitingSales } = summary;
   const initials = user.displayName.trim().split(/\s+/).slice(-2)
     .map((part) => part.charAt(0).toUpperCase()).join('');
 
   const stats = [
-    { label: 'Tin đang trống', value: availableListings, sub: `trong ${myListings.length} tin của tôi`, href: '#tin-cua-toi' },
+    { label: 'Tin đang trống', value: availableListings, sub: `trong ${summary.allListings} tin của tôi`, href: '#tin-cua-toi' },
     { label: 'Đơn đang xử lý', value: openOrders, sub: waitingSales > 0 ? `${waitingSales} yêu cầu chờ bạn duyệt` : 'không có yêu cầu chờ duyệt', href: '#yeu-cau-den' },
-    { label: 'Giao dịch hoàn tất', value: completedOrders, sub: 'cả mua, đổi và tặng', href: '#yeu-cau-cua-toi' },
+    { label: 'Giao dịch hoàn tất', value: completedOrders, sub: 'cả mua, đổi và tặng', href: '#yeu-cau-den', completed: true },
     { label: 'Thông báo chưa đọc', value: unread, sub: unread > 0 ? 'bấm để xem ngay' : 'đã đọc hết', href: '#thong-bao' },
   ];
 
@@ -417,6 +494,12 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((stat) => (
           <a key={stat.label} href={stat.href}
+            onClick={() => {
+              if ('completed' in stat && stat.completed) {
+                setSalesFilter('COMPLETED'); setSalesPage(0);
+                setOrdersFilter('COMPLETED'); setOrdersPage(0);
+              }
+            }}
             className="card p-4 transition hover:border-teal sm:p-5">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">{stat.label}</p>
             <p className="mt-1 text-3xl font-extrabold tabular-nums text-petrol">{stat.value}</p>
@@ -434,29 +517,50 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
         <main className="order-1 min-w-0 space-y-6 lg:order-2">
-          <SectionCard id="yeu-cau-den" title="Yêu cầu đến tin của tôi" count={mySales.length}
+          <SectionCard id="yeu-cau-den" title="Yêu cầu đến tin của tôi" count={salesTotal}
             description="Đơn người khác gửi tới tin của bạn. Duyệt, xác nhận thu tiền và bàn giao tại đây.">
+            <StatusFilter label="Lọc trạng thái" value={salesFilter} options={ORDER_FILTER_OPTIONS}
+              onChange={(v) => { setSalesFilter(v); setSalesPage(0); }} />
             {mySales.length === 0 ? (
-              <EmptyState text="Chưa có yêu cầu nào đến tin của bạn. Đăng thêm tin để sinh viên khác tìm thấy sách của bạn."
+              <EmptyState text="Không có yêu cầu nào ở trạng thái đang lọc."
                 actionHref="/sell" actionLabel="Đăng tin bán sách" />
             ) : (
-              <ul className="space-y-3">{mySales.map((o) => orderCard(o, 'seller'))}</ul>
+              <>
+                <ul className="space-y-3">{mySales.map((o) => orderCard(o, 'seller'))}</ul>
+                <Pager page={salesPage} total={salesTotal} onPage={setSalesPage} />
+              </>
             )}
           </SectionCard>
 
-          <SectionCard id="tin-cua-toi" title="Tin của tôi" count={myListings.length}
+          <SectionCard id="tin-cua-toi" title="Tin của tôi" count={listingsTotal}
             description="Sửa, gia hạn hoặc rút tin đang đăng. Tin hết hạn sẽ tạm ẩn khỏi tìm kiếm.">
+            <StatusFilter label="Lọc trạng thái" value={listingsFilter}
+              options={[
+                { value: '', label: 'Tất cả trạng thái' },
+                { value: 'AVAILABLE', label: 'Đang trống' },
+                { value: 'IN_TRANSACTION', label: 'Đang giao dịch' },
+                { value: 'COMPLETED', label: 'Đã hoàn tất' },
+                { value: 'WITHDRAWN', label: 'Đã rút' },
+                { value: 'HIDDEN_PENDING_REVIEW', label: 'Đang ẩn chờ xem xét' },
+              ]}
+              onChange={(v) => { setListingsFilter(v); setListingsPage(0); }} />
             <MyListings token={accessToken} listings={myListings}
-              onChanged={() => fetchMyListings(accessToken).then(setMyListings).catch(() => undefined)} />
+              onChanged={() => setRevision((v) => v + 1)} />
+            <Pager page={listingsPage} total={listingsTotal} onPage={setListingsPage} />
           </SectionCard>
 
-          <SectionCard id="yeu-cau-cua-toi" title="Yêu cầu của tôi" count={myOrders.length}
+          <SectionCard id="yeu-cau-cua-toi" title="Yêu cầu của tôi" count={ordersTotal}
             description="Đơn bạn gửi đi khi mua, đổi hoặc xin tặng sách, kèm thanh toán và đánh giá sau giao dịch.">
+            <StatusFilter label="Lọc trạng thái" value={ordersFilter} options={ORDER_FILTER_OPTIONS}
+              onChange={(v) => { setOrdersFilter(v); setOrdersPage(0); }} />
             {myOrders.length === 0 ? (
-              <EmptyState text="Bạn chưa gửi yêu cầu nào. Tìm sách theo môn học để bắt đầu giao dịch đầu tiên."
+              <EmptyState text="Không có yêu cầu nào ở trạng thái đang lọc."
                 actionHref="/search" actionLabel="Tìm sách" />
             ) : (
-              <ul className="space-y-3">{myOrders.map((o) => orderCard(o, 'buyer'))}</ul>
+              <>
+                <ul className="space-y-3">{myOrders.map((o) => orderCard(o, 'buyer'))}</ul>
+                <Pager page={ordersPage} total={ordersTotal} onPage={setOrdersPage} />
+              </>
             )}
           </SectionCard>
         </main>
@@ -469,6 +573,13 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
 
           <SectionCard id="thong-bao" title="Thông báo" count={unread > 0 ? unread : undefined}
             description="Cập nhật mới nhất về các đơn của bạn.">
+            <StatusFilter label="Lọc" value={notificationsFilter}
+              options={[
+                { value: '', label: 'Tất cả' },
+                { value: 'UNREAD', label: 'Chưa đọc' },
+                { value: 'READ', label: 'Đã đọc' },
+              ]}
+              onChange={(v) => { setNotificationsFilter(v); setNotificationsPage(0); }} />
             {notifications.length === 0 ? (
               <p className="rounded-xl border border-dashed border-cardline px-4 py-6 text-center text-sm text-muted">
                 Chưa có thông báo nào. Khi có yêu cầu mới hoặc đơn được duyệt, thông báo sẽ hiện tại đây.
@@ -484,7 +595,7 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
                   </div>
                 )}
                 <ul className="space-y-2">
-                  {notifications.slice(0, 6).map((item) => (
+                  {notifications.map((item) => (
                     <li key={item.id}>
                       <button type="button" onClick={() => void markNotificationRead(item)}
                         className={`w-full rounded-xl border px-4 py-3 text-left ${item.read ? 'border-cardline bg-white' : 'border-amber bg-amber-soft/50'}`}>
@@ -500,6 +611,8 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
                     </li>
                   ))}
                 </ul>
+                <Pager page={notificationsPage} total={notificationsTotal}
+                  onPage={setNotificationsPage} />
               </>
             )}
           </SectionCard>
