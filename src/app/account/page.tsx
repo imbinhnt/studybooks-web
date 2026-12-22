@@ -225,7 +225,7 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
   const [wantsTotal, setWantsTotal] = useState<number | null>(null);
   useEffect(() => {
     if (!accessToken) return;
-    fetch(`${API_BASE}/me/wants`, { headers: { Authorization: `Bearer ${accessToken}` } })
+    fetch(`/api/v1/me/wants`, { headers: { Authorization: `Bearer ${accessToken}` } })
       .then(async (res) => {
         if (res.ok) setWantsTotal(((await res.json()).data ?? []).length);
       }).catch(() => undefined);
