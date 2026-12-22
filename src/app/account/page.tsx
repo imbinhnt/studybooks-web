@@ -490,7 +490,11 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
           <span>· {side === 'buyer' ? 'Người bán' : 'Người yêu cầu'}:{' '}
             {partnerId ? (
               <Link href={`/seller/${partnerId}`}
-                className="font-semibold text-teal hover:text-petrol hover:underline">
+                aria-label={`Xem hồ sơ của ${partnerName}`}
+                className="inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-teal hover:text-petrol hover:underline focus:underline">
+                <span aria-hidden className="grid h-6 w-6 place-items-center rounded-full bg-petrol text-[10px] font-extrabold text-white">
+                  {partnerName.trim().split(/\s+/).slice(-2).map((x) => x.charAt(0).toUpperCase()).join('')}
+                </span>
                 {partnerName}
               </Link>
             ) : (
