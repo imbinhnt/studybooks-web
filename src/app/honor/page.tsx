@@ -24,6 +24,20 @@ interface HonorBoard {
   givers: HonorEntry[];
 }
 
+interface DemandEntry {
+  universityCode: string; courseCode: string; courseName: string; seekers: number;
+}
+
+async function fetchDemand(): Promise<DemandEntry[]> {
+  try {
+    const res = await fetch(`${API_BASE}/demand`, { cache: 'no-store' });
+    if (!res.ok) return [];
+    return (await res.json()).data ?? [];
+  } catch {
+    return [];
+  }
+}
+
 async function fetchBoard(faculty?: string): Promise<HonorBoard | null> {
   const params = new URLSearchParams();
   if (faculty) params.set('faculty', faculty);
@@ -42,7 +56,7 @@ export default async function HonorPage({
   searchParams: Promise<{ faculty?: string }>;
 }) {
   const { faculty } = await searchParams;
-  const board = await fetchBoard(faculty);
+  const [board, demand] = await Promise.all([fetchBoard(faculty), fetchDemand()]);
   if (!board) {
     return (
       <section className="card mx-auto max-w-2xl p-8 text-center">
@@ -96,6 +110,33 @@ export default async function HonorPage({
           giới hạn theo đối tác giảm dần rồi điểm đánh giá; bảng tặng sách xếp theo số
           sách tặng đã giới hạn giảm dần. Chạm vào huy hiệu “Uy tín” để xem giải thích.
         </p>
+      </div>
+
+      <div className="card mt-8 p-5 text-sm text-ink">
+        <h2 className="font-bold text-petrol">Bảng nhu cầu theo môn</h2>
+        <p className="mt-1 text-muted">
+          Số sinh viên đang tìm sách theo môn, chỉ hiện môn có từ 3 nhu cầu trở lên
+          và không hiện danh tính người tìm. Có sách của môn này, hãy đăng tin để
+          người đang cần tìm thấy bạn.
+        </p>
+        {demand.length === 0 ? (
+          <p className="mt-3 text-muted">
+            Chưa môn nào đạt ngưỡng 3 nhu cầu đang mở. Đăng tin tìm sách trong trang
+            tài khoản để nhu cầu của bạn được tính.
+          </p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {demand.map((d) => (
+              <li key={`${d.universityCode}-${d.courseCode}`}
+                className="flex flex-wrap items-center justify-between gap-2">
+                <span><strong>{d.courseCode}</strong> · {d.courseName} ({d.universityCode})</span>
+                <span className="rounded-full bg-mint-bg px-2.5 py-0.5 text-xs font-bold text-petrol">
+                  {d.seekers} sinh viên đang cần
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-2">
