@@ -186,8 +186,10 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
   const [notificationsTotal, setNotificationsTotal] = useState(0);
   const [summary, setSummary] = useState({
     availableListings: 0, allListings: 0, openOrders: 0,
-    completedOrders: 0, waitingSales: 0,
+    completedOrders: 0, waitingSales: 0, awaitingHandover: 0, disputed: 0,
   });
+  const [tab, setTab] = useState<'overview' | 'orders' | 'listings' | 'notifications'>('overview');
+  const [orderSide, setOrderSide] = useState<'incoming' | 'outgoing'>('incoming');
 
   const [revision, setRevision] = useState(0);
   const [ordersError, setOrdersError] = useState(false);
@@ -235,6 +237,8 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
           openOrders: summaryRes?.openOrders ?? 0,
           completedOrders: summaryRes?.completedOrders ?? 0,
           waitingSales: summaryRes?.waitingSales ?? 0,
+          awaitingHandover: summaryRes?.awaitingHandover ?? 0,
+          disputed: summaryRes?.disputed ?? 0,
         });
       } catch {
         if (!cancelled) setOrdersError(true);
@@ -458,10 +462,10 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
     .map((part) => part.charAt(0).toUpperCase()).join('');
 
   const stats = [
-    { label: 'Tin đang trống', value: availableListings, sub: `trong ${summary.allListings} tin của tôi`, href: '#tin-cua-toi' },
-    { label: 'Đơn đang xử lý', value: openOrders, sub: waitingSales > 0 ? `${waitingSales} yêu cầu chờ bạn duyệt` : 'không có yêu cầu chờ duyệt', href: '#yeu-cau-den' },
-    { label: 'Giao dịch hoàn tất', value: completedOrders, sub: 'cả mua, đổi và tặng', href: '#yeu-cau-den', completed: true },
-    { label: 'Thông báo chưa đọc', value: unread, sub: unread > 0 ? 'bấm để xem ngay' : 'đã đọc hết', href: '#thong-bao' },
+    { label: 'Tin đang trống', value: availableListings, sub: `trong ${summary.allListings} tin của tôi`, tab: 'listings' as const },
+    { label: 'Đơn đang xử lý', value: openOrders, sub: waitingSales > 0 ? `${waitingSales} yêu cầu chờ bạn duyệt` : 'không có yêu cầu chờ duyệt', tab: 'orders' as const },
+    { label: 'Giao dịch hoàn tất', value: completedOrders, sub: 'cả mua, đổi và tặng', tab: 'orders' as const, completed: true },
+    { label: 'Thông báo chưa đọc', value: unread, sub: unread > 0 ? 'bấm để xem ngay' : 'đã đọc hết', tab: 'notifications' as const },
   ];
 
   return (
@@ -493,18 +497,19 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
 
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((stat) => (
-          <a key={stat.label} href={stat.href}
+          <button type="button" key={stat.label}
             onClick={() => {
+              setTab(stat.tab);
               if ('completed' in stat && stat.completed) {
                 setSalesFilter('COMPLETED'); setSalesPage(0);
                 setOrdersFilter('COMPLETED'); setOrdersPage(0);
               }
             }}
-            className="card p-4 transition hover:border-teal sm:p-5">
+            className="card p-4 text-left transition hover:border-teal sm:p-5">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">{stat.label}</p>
             <p className="mt-1 text-3xl font-extrabold tabular-nums text-petrol">{stat.value}</p>
             <p className="mt-1 text-xs text-muted">{stat.sub}</p>
-          </a>
+          </button>
         ))}
       </div>
 
@@ -515,8 +520,86 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
         </p>
       )}
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
-        <main className="order-1 min-w-0 space-y-6 lg:order-2">
+      <nav aria-label="Mục tài khoản"
+        className="mt-6 flex gap-2 overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch]">
+        {([
+          { key: 'overview', label: 'Tổng quan' },
+          { key: 'orders', label: 'Đơn của tôi' },
+          { key: 'listings', label: 'Tin của tôi' },
+          { key: 'notifications', label: unread > 0 ? `Thông báo (${unread})` : 'Thông báo' },
+        ] as const).map((item) => (
+          <button type="button" key={item.key} onClick={() => setTab(item.key)}
+            aria-current={tab === item.key ? 'page' : undefined}
+            className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold ${
+              tab === item.key
+                ? 'bg-petrol text-white'
+                : 'border border-cardline bg-white text-nav hover:border-teal'}`}>
+            {item.label}
+          </button>
+        ))}
+      </nav>
+
+      {tab === 'overview' && (
+        <div className="mt-6 space-y-6">
+          <SectionCard id="viec-can-lam" title="Việc cần làm ngay"
+            description="Bấm vào từng việc để đi thẳng tới mục xử lý.">
+            <ul className="space-y-2 text-sm">
+              <li>
+                <button type="button" className="font-semibold text-teal hover:underline"
+                  onClick={() => { setTab('orders'); setOrderSide('incoming');
+                    setSalesFilter('REQUESTED'); setSalesPage(0); }}>
+                  {summary.waitingSales} yêu cầu đang chờ bạn duyệt
+                </button>
+              </li>
+              <li>
+                <button type="button" className="font-semibold text-teal hover:underline"
+                  onClick={() => { setTab('orders');
+                    setSalesFilter('AWAITING_HANDOVER'); setSalesPage(0);
+                    setOrdersFilter('AWAITING_HANDOVER'); setOrdersPage(0); }}>
+                  {summary.awaitingHandover} đơn đang chờ xác nhận bàn giao
+                </button>
+              </li>
+              <li>
+                <button type="button" className="font-semibold text-teal hover:underline"
+                  onClick={() => { setTab('orders');
+                    setSalesFilter('DISPUTED'); setSalesPage(0);
+                    setOrdersFilter('DISPUTED'); setOrdersPage(0); }}>
+                  {summary.disputed} đơn đang tranh chấp
+                </button>
+              </li>
+              <li>
+                <button type="button" className="font-semibold text-teal hover:underline"
+                  onClick={() => setTab('notifications')}>
+                  {unread} thông báo chưa đọc
+                </button>
+              </li>
+            </ul>
+          </SectionCard>
+          <SectionCard id="ho-so" title="Hồ sơ" description="Tên hiển thị và kênh liên hệ chỉ mở cho đối tác trong đơn đã duyệt.">
+            <ProfileNameForm />
+            <MyContact token={accessToken} />
+          </SectionCard>
+
+        </div>
+      )}
+
+      {tab === 'orders' && (
+        <div className="mt-6 space-y-4">
+          <div className="flex gap-2" role="tablist" aria-label="Chiều đơn">
+            <button type="button" onClick={() => setOrderSide('incoming')}
+              className={`rounded-full px-4 py-2 text-sm font-bold ${
+                orderSide === 'incoming' ? 'bg-amber text-petrol-deep'
+                  : 'border border-cardline bg-white text-nav'}`}>
+              Đơn đến ({salesTotal})
+            </button>
+            <button type="button" onClick={() => setOrderSide('outgoing')}
+              className={`rounded-full px-4 py-2 text-sm font-bold ${
+                orderSide === 'outgoing' ? 'bg-amber text-petrol-deep'
+                  : 'border border-cardline bg-white text-nav'}`}>
+              Đơn đi ({ordersTotal})
+            </button>
+          </div>
+          {orderSide === 'incoming' ? (
           <SectionCard id="yeu-cau-den" title="Yêu cầu đến tin của tôi" count={salesTotal}
             description="Đơn người khác gửi tới tin của bạn. Duyệt, xác nhận thu tiền và bàn giao tại đây.">
             <StatusFilter label="Lọc trạng thái" value={salesFilter} options={ORDER_FILTER_OPTIONS}
@@ -532,23 +615,7 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
             )}
           </SectionCard>
 
-          <SectionCard id="tin-cua-toi" title="Tin của tôi" count={listingsTotal}
-            description="Sửa, gia hạn hoặc rút tin đang đăng. Tin hết hạn sẽ tạm ẩn khỏi tìm kiếm.">
-            <StatusFilter label="Lọc trạng thái" value={listingsFilter}
-              options={[
-                { value: '', label: 'Tất cả trạng thái' },
-                { value: 'AVAILABLE', label: 'Đang trống' },
-                { value: 'IN_TRANSACTION', label: 'Đang giao dịch' },
-                { value: 'COMPLETED', label: 'Đã hoàn tất' },
-                { value: 'WITHDRAWN', label: 'Đã rút' },
-                { value: 'HIDDEN_PENDING_REVIEW', label: 'Đang ẩn chờ xem xét' },
-              ]}
-              onChange={(v) => { setListingsFilter(v); setListingsPage(0); }} />
-            <MyListings token={accessToken} listings={myListings}
-              onChanged={() => setRevision((v) => v + 1)} />
-            <Pager page={listingsPage} total={listingsTotal} onPage={setListingsPage} />
-          </SectionCard>
-
+          ) : (
           <SectionCard id="yeu-cau-cua-toi" title="Yêu cầu của tôi" count={ordersTotal}
             description="Đơn bạn gửi đi khi mua, đổi hoặc xin tặng sách, kèm thanh toán và đánh giá sau giao dịch.">
             <StatusFilter label="Lọc trạng thái" value={ordersFilter} options={ORDER_FILTER_OPTIONS}
@@ -563,14 +630,35 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
               </>
             )}
           </SectionCard>
-        </main>
+          )}
+        </div>
+      )}
 
-        <aside className="order-2 min-w-0 space-y-6 lg:order-1">
-          <SectionCard id="ho-so" title="Hồ sơ" description="Tên hiển thị và kênh liên hệ chỉ mở cho đối tác trong đơn đã duyệt.">
-            <ProfileNameForm />
-            <MyContact token={accessToken} />
+      {tab === 'listings' && (
+        <div className="mt-6">
+          <SectionCard id="tin-cua-toi" title="Tin của tôi" count={listingsTotal}
+            description="Sửa, gia hạn hoặc rút tin đang đăng. Tin hết hạn sẽ tạm ẩn khỏi tìm kiếm.">
+            <StatusFilter label="Lọc trạng thái" value={listingsFilter}
+              options={[
+                { value: '', label: 'Tất cả trạng thái' },
+                { value: 'AVAILABLE', label: 'Đang trống' },
+                { value: 'IN_TRANSACTION', label: 'Đang giao dịch' },
+                { value: 'COMPLETED', label: 'Đã xong' },
+                { value: 'EXPIRED', label: 'Hết hạn' },
+                { value: 'WITHDRAWN', label: 'Đã rút' },
+                { value: 'HIDDEN_PENDING_REVIEW', label: 'Đang ẩn chờ xem xét' },
+              ]}
+              onChange={(v) => { setListingsFilter(v); setListingsPage(0); }} />
+            <MyListings token={accessToken} listings={myListings}
+              onChanged={() => setRevision((v) => v + 1)} />
+            <Pager page={listingsPage} total={listingsTotal} onPage={setListingsPage} />
           </SectionCard>
 
+        </div>
+      )}
+
+      {tab === 'notifications' && (
+        <div className="mt-6">
           <SectionCard id="thong-bao" title="Thông báo" count={unread > 0 ? unread : undefined}
             description="Cập nhật mới nhất về các đơn của bạn.">
             <StatusFilter label="Lọc" value={notificationsFilter}
@@ -616,8 +704,8 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
               </>
             )}
           </SectionCard>
-        </aside>
-      </div>
+        </div>
+      )}
     </section>
   );
 }
