@@ -96,13 +96,19 @@ function SectionCard({ id, title, count, description, children }: {
   );
 }
 
-function EmptyState({ text, actionHref, actionLabel }: {
+function EmptyState({ text, actionHref, actionLabel, onClearFilter }: {
   text: string; actionHref: string; actionLabel: string;
+  onClearFilter?: () => void;
 }) {
   return (
     <div className="rounded-xl border border-dashed border-cardline px-5 py-8 text-center">
       <p className="text-sm text-muted">{text}</p>
-      <Link href={actionHref} className={`mt-4 inline-block ${primaryBtn}`}>{actionLabel}</Link>
+      {onClearFilter ? (
+        <button type="button" onClick={onClearFilter}
+          className={`mt-4 inline-block ${primaryBtn}`}>Bỏ lọc</button>
+      ) : (
+        <Link href={actionHref} className={`mt-4 inline-block ${primaryBtn}`}>{actionLabel}</Link>
+      )}
     </div>
   );
 }
@@ -306,7 +312,12 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
     if (res.ok) {
       const body = await res.json();
       setUnread(body.meta.unreadCount);
-      setNotifications((prev) => prev.map((n) => (n.id === item.id ? { ...n, read: true } : n)));
+      if (notificationsFilter === 'UNREAD') {
+        setNotificationsTotal((t) => Math.max(0, t - 1));
+        setNotifications((prev) => prev.filter((n) => n.id !== item.id));
+      } else {
+        setNotifications((prev) => prev.map((n) => (n.id === item.id ? { ...n, read: true } : n)));
+      }
     }
   }
 
@@ -317,7 +328,12 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
     });
     if (res.ok) {
       setUnread(0);
-      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+      if (notificationsFilter === 'UNREAD') {
+        setNotificationsTotal(0);
+        setNotifications([]);
+      } else {
+        setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+      }
     }
   }
 
@@ -477,10 +493,10 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
     .map((part) => part.charAt(0).toUpperCase()).join('');
 
   const stats = [
-    { label: 'Tin đang trống', value: availableListings, sub: `trong ${summary.allListings} tin của tôi`, tab: 'listings' as const },
+    { label: 'Tin đang trống', value: availableListings, sub: `trong ${summary.allListings} tin của tôi`, tab: 'listings' as const, preset: 'available' },
     { label: 'Đơn đang xử lý', value: openOrders, sub: waitingSales > 0 ? `${waitingSales} yêu cầu chờ bạn duyệt` : 'không có yêu cầu chờ duyệt', tab: 'orders' as const },
     { label: 'Giao dịch hoàn tất', value: completedOrders, sub: 'cả mua, đổi và tặng', tab: 'orders' as const, completed: true },
-    { label: 'Thông báo chưa đọc', value: unread, sub: unread > 0 ? 'bấm để xem ngay' : 'đã đọc hết', tab: 'notifications' as const },
+    { label: 'Thông báo chưa đọc', value: unread, sub: unread > 0 ? 'bấm để xem ngay' : 'đã đọc hết', tab: 'notifications' as const, preset: 'unread' },
   ];
 
   return (
@@ -515,6 +531,12 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
           <button type="button" key={stat.label}
             onClick={() => {
               setTab(stat.tab);
+              if ('preset' in stat && stat.preset === 'available') {
+                setListingsFilter('AVAILABLE'); setListingsPage(0);
+              }
+              if ('preset' in stat && stat.preset === 'unread') {
+                setNotificationsFilter('UNREAD'); setNotificationsPage(0);
+              }
               if ('completed' in stat && stat.completed) {
                 setSalesFilter('COMPLETED'); setSalesPage(0);
                 setOrdersFilter('COMPLETED'); setOrdersPage(0);
@@ -584,7 +606,8 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
               </li>
               <li>
                 <button type="button" className="font-semibold text-teal hover:underline"
-                  onClick={() => setTab('notifications')}>
+                  onClick={() => { setTab('notifications');
+                    setNotificationsFilter('UNREAD'); setNotificationsPage(0); }}>
                   {unread} thông báo chưa đọc
                 </button>
               </li>
@@ -620,8 +643,13 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
             <StatusFilter label="Lọc trạng thái" value={salesFilter} options={ORDER_FILTER_OPTIONS}
               onChange={(v) => { setSalesFilter(v); setSalesPage(0); }} total={salesTotal} />
             {mySales.length === 0 ? (
-              <EmptyState text="Không có yêu cầu nào ở trạng thái đang lọc."
-                actionHref="/sell" actionLabel="Đăng tin bán sách" />
+              <EmptyState
+                text={salesFilter
+                  ? `Không có đơn đến nào ở trạng thái “${ORDER_STATUS_LABELS[salesFilter] ?? salesFilter}”.`
+                  : 'Chưa có yêu cầu nào đến tin của bạn.'}
+                actionHref="/sell" actionLabel="Đăng tin bán sách"
+                onClearFilter={salesFilter
+                  ? () => { setSalesFilter(''); setSalesPage(0); } : undefined} />
             ) : (
               <>
                 <ul className="space-y-3">{mySales.map((o) => orderCard(o, 'seller'))}</ul>
@@ -636,8 +664,13 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
             <StatusFilter label="Lọc trạng thái" value={ordersFilter} options={ORDER_FILTER_OPTIONS}
               onChange={(v) => { setOrdersFilter(v); setOrdersPage(0); }} total={ordersTotal} />
             {myOrders.length === 0 ? (
-              <EmptyState text="Không có yêu cầu nào ở trạng thái đang lọc."
-                actionHref="/search" actionLabel="Tìm sách" />
+              <EmptyState
+                text={ordersFilter
+                  ? `Không có đơn đi nào ở trạng thái “${ORDER_STATUS_LABELS[ordersFilter] ?? ordersFilter}”.`
+                  : 'Bạn chưa gửi yêu cầu nào.'}
+                actionHref="/search" actionLabel="Tìm sách"
+                onClearFilter={ordersFilter
+                  ? () => { setOrdersFilter(''); setOrdersPage(0); } : undefined} />
             ) : (
               <>
                 <ul className="space-y-3">{myOrders.map((o) => orderCard(o, 'buyer'))}</ul>
@@ -664,8 +697,15 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
                 { value: 'HIDDEN_PENDING_REVIEW', label: 'Đang ẩn chờ xem xét' },
               ]}
               onChange={(v) => { setListingsFilter(v); setListingsPage(0); }} total={listingsTotal} />
-            <MyListings token={accessToken} listings={myListings}
-              onChanged={() => setRevision((v) => v + 1)} />
+            {myListings.length === 0 && listingsFilter ? (
+              <EmptyState
+                text={`Không có tin nào ở trạng thái đang lọc.`}
+                actionHref="/sell" actionLabel="Đăng tin bán sách"
+                onClearFilter={() => { setListingsFilter(''); setListingsPage(0); }} />
+            ) : (
+              <MyListings token={accessToken} listings={myListings}
+                onChanged={() => setRevision((v) => v + 1)} />
+            )}
             <Pager page={listingsPage} total={listingsTotal} onPage={setListingsPage} />
           </SectionCard>
 
@@ -684,9 +724,20 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
               ]}
               onChange={(v) => { setNotificationsFilter(v); setNotificationsPage(0); }} total={notificationsTotal} />
             {notifications.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-cardline px-4 py-6 text-center text-sm text-muted">
-                Chưa có thông báo nào. Khi có yêu cầu mới hoặc đơn được duyệt, thông báo sẽ hiện tại đây.
-              </p>
+              <div className="rounded-xl border border-dashed border-cardline px-4 py-6 text-center">
+                <p className="text-sm text-muted">
+                  {notificationsFilter === 'UNREAD'
+                    ? 'Không còn thông báo chưa đọc nào.'
+                    : notificationsFilter === 'READ'
+                      ? 'Chưa có thông báo nào đã đọc.'
+                      : 'Chưa có thông báo nào. Khi có yêu cầu mới hoặc đơn được duyệt, thông báo sẽ hiện tại đây.'}
+                </p>
+                {notificationsFilter && (
+                  <button type="button"
+                    onClick={() => { setNotificationsFilter(''); setNotificationsPage(0); }}
+                    className={`mt-4 inline-block ${primaryBtn}`}>Bỏ lọc</button>
+                )}
+              </div>
             ) : (
               <>
                 {unread > 0 && (
