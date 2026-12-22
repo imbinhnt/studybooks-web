@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 interface HonorEntry {
   userId: number; displayName: string; facultyName: string | null;
   cappedCompleted: number; completed: number; ratingAverage: number | null;
-  ratingCount: number; completionRate: number | null; cappedGifts: number;
+  ratingCount: number; completionRate: number | null; cappedGifts: number; trusted?: boolean;
 }
 
 interface HonorBoard {
@@ -58,7 +58,7 @@ function MemberCard({ e, kind }: { e: HonorEntry; kind: 'trusted' | 'giver' }) {
             <Link href={`/seller/${e.userId}`} className="hover:text-petrol hover:underline">
               {e.displayName}
             </Link>
-            {kind === 'trusted' && <TrustedBadge />}
+            {kind === 'trusted' && e.trusted && <TrustedBadge />}
           </p>
           {e.facultyName && <p className="text-sm text-muted">{e.facultyName}</p>}
           <p className="mt-1 text-sm text-muted">
@@ -104,7 +104,10 @@ export default async function HonorPage({
 
   const trustedBlock = (
     <section aria-label="Thành viên uy tín">
-      <h2 className="text-base font-bold text-ink">Thành viên uy tín · Top 10</h2>
+      <h2 className="text-base font-bold text-ink">Thành viên hoàn tất nhiều giao dịch</h2>
+      <p className="mt-0.5 text-sm text-muted">
+        Xếp theo giao dịch hoàn tất hai phía, mỗi đối tác tính tối đa 2 lần.
+      </p>
       {stats && (
         <p className="mt-1 text-sm text-muted">
           {stats.completedTransactions} giao dịch hoàn tất hai phía trong cộng đồng
@@ -113,8 +116,7 @@ export default async function HonorPage({
       )}
       {trusted.length === 0 ? (
         <div className="mt-3 rounded-2xl border border-cardline bg-white p-4 text-sm text-muted">
-          <p>Chưa có thành viên uy tín{faculty ? ' ở khoa này' : ''}. Huy hiệu cần tối thiểu
-            {' '}{board?.criteria.minCappedCompleted ?? 5} giao dịch hoàn tất hai phía.</p>
+          <p>Chưa có thành viên nào hoàn tất giao dịch{faculty ? ' ở khoa này' : ''}.</p>
           <p className="mt-3 flex flex-wrap gap-3">
             {faculty && <Link className="font-semibold text-teal" href={clearFaculty}>Bỏ lọc khoa</Link>}
             <Link className="font-semibold text-teal" href="/sell">Đăng tin đầu tiên</Link>
