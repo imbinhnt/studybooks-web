@@ -101,15 +101,6 @@ export default async function HonorPage({
   const trustedBlock = (
     <section aria-label="Thành viên uy tín">
       <h2 className="text-base font-bold text-ink">Thành viên hoàn tất nhiều giao dịch</h2>
-      <p className="mt-0.5 text-sm text-muted">
-        Xếp theo giao dịch hoàn tất hai phía, mỗi đối tác tính tối đa 2 lần.
-      </p>
-      {stats && (
-        <p className="mt-1 text-sm text-muted">
-          {stats.completedTransactions} giao dịch hoàn tất hai phía trong cộng đồng
-          (dữ liệu minh họa).
-        </p>
-      )}
       {trusted.length === 0 ? (
         <div className="mt-3 rounded-2xl border border-cardline bg-white p-4 text-sm text-muted">
           <p>Chưa có thành viên nào hoàn tất giao dịch{faculty ? ' ở khoa này' : ''}.</p>
