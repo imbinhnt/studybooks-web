@@ -222,6 +222,14 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
   const [tab, setTab] = useState<'overview' | 'orders' | 'listings' | 'notifications'>('overview');
   const [orderSide, setOrderSide] = useState<'incoming' | 'outgoing'>('incoming');
   const [listingSide, setListingSide] = useState<'sell' | 'want'>('sell');
+  const [wantsTotal, setWantsTotal] = useState<number | null>(null);
+  useEffect(() => {
+    if (!accessToken) return;
+    fetch(`${API_BASE}/me/wants`, { headers: { Authorization: `Bearer ${accessToken}` } })
+      .then(async (res) => {
+        if (res.ok) setWantsTotal(((await res.json()).data ?? []).length);
+      }).catch(() => undefined);
+  }, [accessToken, revision]);
 
   const [revision, setRevision] = useState(0);
   const [ordersError, setOrdersError] = useState(false);
@@ -753,7 +761,7 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
               onClick={() => setListingSide('want')}
               className={`flex items-center justify-center px-3 text-[15px] font-bold ${
                 listingSide === 'want' ? 'bg-petrol text-white' : 'text-nav'}`}>
-              Tin tìm của tôi
+              Tin tìm của tôi{wantsTotal != null ? ` (${wantsTotal})` : ''}
             </button>
           </div>
           {listingSide === 'want' ? (
