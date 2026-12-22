@@ -48,14 +48,14 @@ function initials(name: string) {
 
 function MemberCard({ e, kind }: { e: HonorEntry; kind: 'trusted' | 'giver' }) {
   return (
-    <li className="rounded-[10px] border border-cardline bg-white p-3">
+    <li className="relative rounded-[10px] border border-cardline bg-white p-3 hover:border-petrol">
       <div className="flex items-start gap-3">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-petrol text-xs font-extrabold text-white">
           {initials(e.displayName)}
         </span>
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-2 font-bold text-ink">
-            <Link href={`/seller/${e.userId}`} className="hover:text-petrol hover:underline">
+            <Link href={`/seller/${e.userId}`} aria-label={`Xem hồ sơ của ${e.displayName}`} className="after:absolute after:inset-0 hover:text-petrol hover:underline">
               {e.displayName}
             </Link>
             {kind === 'trusted' && e.trusted && <TrustedBadge />}
