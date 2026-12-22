@@ -7,6 +7,7 @@ import { API_BASE, fetchFaculties, type FacultyView } from '@/lib/api';
 import { GRADE_LABELS, MATCH_REASON_LABELS, TYPE_LABELS, formatVnd } from '@/lib/listings';
 import OrderActions from '@/components/OrderActions';
 import ListingCover from '@/components/ListingCover';
+import TrustedBadge from '@/components/TrustedBadge';
 
 type SearchItem = {
   listingId: number;
@@ -30,6 +31,7 @@ type SearchItem = {
   courseTypicalSemester: number | null;
   coverImageUrl: string | null;
   coverIsIllustration: boolean;
+  sellerTrusted?: boolean;
 };
 
 const inputClass = 'rounded-xl border border-cardline bg-white px-4 py-3 text-ink outline-none focus:border-petrol';
@@ -194,7 +196,7 @@ function SearchContent() {
                 {item.type === 'GIFT' ? 'Tặng miễn phí' : item.type === 'EXCHANGE' ? 'Đổi sách' : formatVnd(item.priceVnd)}
               </p>
               <p className="mt-1 line-clamp-2 text-sm text-muted">
-                {TYPE_LABELS[item.type] ?? item.type} · {originalityLabels[item.originality] ?? item.originality} · Tình trạng: {GRADE_LABELS[item.conditionGrade] ?? item.conditionGrade} · <Link href={`/seller/${item.sellerId}`} className="font-medium text-teal hover:underline">{item.sellerName}</Link>
+                {TYPE_LABELS[item.type] ?? item.type} · {originalityLabels[item.originality] ?? item.originality} · Tình trạng: {GRADE_LABELS[item.conditionGrade] ?? item.conditionGrade} · <Link href={`/seller/${item.sellerId}`} className="font-medium text-teal hover:underline">{item.sellerName}</Link>{item.sellerTrusted && <> <TrustedBadge /></>}
                 {item.sellerEmailVerified ? ' · Email trường đã xác minh' : ''}
               </p>
               <p className="mt-1 text-sm text-muted">

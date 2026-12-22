@@ -16,6 +16,7 @@ export default function Header() {
           <Link href="/" className="hover:text-petrol">Trang Chủ</Link>
           <Link href="/search" className="hover:text-petrol">Tìm sách</Link>
           <Link href="/sell" className="hover:text-petrol">Đăng tin</Link>
+          <Link href="/honor" className="hover:text-petrol">Vinh danh</Link>
           {user?.role === 'ADMIN' && (
             <Link href="/admin" className="hover:text-petrol">Quản trị</Link>
           )}

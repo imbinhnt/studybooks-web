@@ -3,12 +3,13 @@ import Link from 'next/link';
 import { API_BASE } from '@/lib/api';
 import { GRADE_LABELS, TYPE_LABELS, formatVnd } from '@/lib/listings';
 import ListingCover from '@/components/ListingCover';
+import TrustedBadge from '@/components/TrustedBadge';
 import SellerReviews, { type SellerReview } from './SellerReviews';
 
 interface SellerProfile {
   seller: {
     id: number; displayName: string; universityCode: string | null; universityName: string | null;
-    ratingAverage?: number | null; ratingCount: number;
+    ratingAverage?: number | null; ratingCount: number; trusted?: boolean;
   };
   listings: {
     id: number; type: string; title: string; author: string | null; priceVnd: number;
@@ -59,7 +60,7 @@ export default async function SellerPage({ params }: { params: Promise<{ id: str
   return (
     <section>
       <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">Hồ sơ người bán</p>
-      <h1 className="mt-1 break-words text-2xl font-extrabold text-petrol">{seller.displayName}</h1>
+      <h1 className="mt-1 break-words text-2xl font-extrabold text-petrol">{seller.displayName}{seller.trusted && <> <TrustedBadge /></>}</h1>
       <p className="mt-1 text-sm text-muted">
         {seller.universityName ?? ''}
         {seller.universityName ? ' · ' : ''}
