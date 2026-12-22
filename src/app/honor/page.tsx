@@ -117,6 +117,13 @@ export default async function HonorPage({
           tối đa {c.partnerCap} lần với cùng một người nhận. Khoa của thành viên suy ra từ
           học phần của các tin họ đăng.
         </p>
+        <p className="mt-2 text-muted">
+          Tiêu chí xếp hạng: bảng thành viên uy tín chỉ tính giao dịch hoàn tất trong học kỳ
+          đang chọn, điều kiện vào bảng áp dụng trên số trong kỳ, xếp theo số giao dịch đã
+          giới hạn giảm dần rồi điểm đánh giá; bảng tặng sách xếp theo số sách tặng đã giới
+          hạn giảm dần. Chưa đủ điều kiện trong kỳ thì bảng để trống. Chạm vào huy hiệu
+          “Uy tín” để xem giải thích.
+        </p>
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-2">
@@ -124,7 +131,7 @@ export default async function HonorPage({
           <h2 className="text-lg font-semibold text-petrol">Thành viên uy tín</h2>
           {board.trusted.length === 0 ? (
             <p className="mt-3 text-sm text-muted">
-              Chưa có thành viên nào đạt đủ điều kiện trong phạm vi đang xem.
+              Chưa có thành viên nào đạt đủ điều kiện trong học kỳ và phạm vi đang xem. Điều kiện tính trên giao dịch hoàn tất trong kỳ, không tính trọn đời.
             </p>
           ) : (
             <ol className="mt-4 space-y-3">
@@ -155,7 +162,7 @@ export default async function HonorPage({
           <h2 className="text-lg font-semibold text-petrol">Người tặng sách nhiều nhất</h2>
           {board.givers.length === 0 ? (
             <p className="mt-3 text-sm text-muted">
-              Chưa có giao dịch tặng sách hoàn tất trong phạm vi đang xem.
+              Chưa có giao dịch tặng sách hoàn tất đủ điều kiện trong học kỳ và phạm vi đang xem.
             </p>
           ) : (
             <ol className="mt-4 space-y-3">
