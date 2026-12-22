@@ -38,6 +38,7 @@ type Order = {
 type Notification = {
   id: number;
   type: string;
+  listingId: number;
   title: string;
   message: string;
   read: boolean;
@@ -313,6 +314,16 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
   }, [accessToken, revision, notificationsPage, notificationsFilter]);
 
   async function markNotificationRead(item: Notification) {
+    if ((item.type === 'WANT_MATCH' || item.type === 'WANT_DEMAND') && item.listingId > 0) {
+      if (!item.read) {
+        await fetch(`/api/v1/me/notifications/${item.id}/read`, {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + accessToken },
+        }).catch(() => undefined);
+      }
+      window.location.href = `/listing/${item.listingId}`;
+      return;
+    }
     if (item.read) return;
     const res = await fetch(`/api/v1/me/notifications/${item.id}/read`, {
       method: 'POST',
@@ -786,6 +797,7 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
                         <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-petrol">
                           {!item.read && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-amber" />}
                           {NOTIFICATION_LABELS[item.type] ?? item.title}
+                          {item.title ? ` · ${item.title}` : ''}
                         </span>
                         <span className="mt-1 block text-sm text-ink">{item.message}</span>
                         <span className="mt-1 block text-xs text-muted">

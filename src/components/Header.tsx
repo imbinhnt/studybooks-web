@@ -18,6 +18,11 @@ export default function Header() {
             Study<span className="text-amber-deep">Books</span>
           </Link>
           <span className="flex items-center gap-3 sm:hidden">
+            {user?.role === 'ADMIN' && (
+              <Link href="/admin" className="text-[13px] font-semibold text-nav hover:text-petrol">
+                Quản trị
+              </Link>
+            )}
             {user && <NotificationBell key={user.id} />}
             <Link href="/account" aria-label={user ? `Tài khoản ${user.displayName}` : 'Tài khoản'}
               className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-petrol text-xs font-extrabold text-white">
