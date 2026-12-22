@@ -275,7 +275,11 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
         ))}
         {['ACCEPTED', 'AWAITING_PAYMENT', 'BUYER_REPORTED_PAID', 'AWAITING_HANDOVER'].includes(o.status) && (
           <>
-            <button onClick={() => void orderAction(o.id, 'cancel', { reason: 'Người mua hủy' })} className={ghostBtn}>Hủy đơn</button>
+            {(o.buyerHandoverConfirmed || o.sellerHandoverConfirmed) ? (
+              <span className="text-xs text-muted">Đã có xác nhận bàn giao nên không thể hủy đơn; hãy chờ phía còn lại xác nhận hoặc báo vấn đề.</span>
+            ) : (
+              <button onClick={() => void orderAction(o.id, 'cancel', { reason: 'Người mua hủy' })} className={ghostBtn}>Hủy đơn</button>
+            )}
             <button onClick={() => void orderAction(o.id, 'report-problem', { reason: 'Người mua báo vấn đề' })} className={ghostDangerBtn}>Báo vấn đề</button>
           </>
         )}
@@ -304,7 +308,11 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
         ))}
         {['ACCEPTED', 'AWAITING_PAYMENT', 'BUYER_REPORTED_PAID', 'AWAITING_HANDOVER'].includes(o.status) && (
           <>
-            <button onClick={() => void orderAction(o.id, 'cancel', { reason: 'Người bán hủy' })} className={ghostBtn}>Hủy đơn</button>
+            {(o.buyerHandoverConfirmed || o.sellerHandoverConfirmed) ? (
+              <span className="text-xs text-muted">Đã có xác nhận bàn giao nên không thể hủy đơn; hãy chờ phía còn lại xác nhận hoặc báo vấn đề.</span>
+            ) : (
+              <button onClick={() => void orderAction(o.id, 'cancel', { reason: 'Người bán hủy' })} className={ghostBtn}>Hủy đơn</button>
+            )}
             <button onClick={() => void orderAction(o.id, 'report-problem', { reason: 'Người bán báo vấn đề' })} className={ghostDangerBtn}>Báo vấn đề</button>
           </>
         )}
