@@ -28,6 +28,8 @@ type Order = {
   buyerName: string;
   sellerName: string;
   expiresAt: string;
+  buyerHandoverConfirmed?: boolean;
+  sellerHandoverConfirmed?: boolean;
 };
 
 type Notification = {
@@ -264,9 +266,13 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
               onChanged={() => setRevision((v) => v + 1)} />
           </>
         )}
-        {o.status === 'AWAITING_HANDOVER' && (
+        {o.status === 'AWAITING_HANDOVER' && (o.buyerHandoverConfirmed ? (
+          <p className="text-sm font-medium text-mint-text">
+            Bạn đã xác nhận nhận sách. Đang chờ người bán xác nhận giao.
+          </p>
+        ) : (
           <button onClick={() => void orderAction(o.id, 'confirm-handover')} className={primaryBtn}>Đã nhận sách</button>
-        )}
+        ))}
         {['ACCEPTED', 'AWAITING_PAYMENT', 'BUYER_REPORTED_PAID', 'AWAITING_HANDOVER'].includes(o.status) && (
           <>
             <button onClick={() => void orderAction(o.id, 'cancel', { reason: 'Người mua hủy' })} className={ghostBtn}>Hủy đơn</button>
@@ -289,9 +295,13 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
         {o.status === 'BUYER_REPORTED_PAID' && (
           <button onClick={() => void orderAction(o.id, 'confirm-received')} className={primaryBtn}>Xác nhận đã nhận tiền</button>
         )}
-        {o.status === 'AWAITING_HANDOVER' && (
+        {o.status === 'AWAITING_HANDOVER' && (o.sellerHandoverConfirmed ? (
+          <p className="text-sm font-medium text-mint-text">
+            Bạn đã xác nhận giao sách. Đang chờ người mua xác nhận nhận.
+          </p>
+        ) : (
           <button onClick={() => void orderAction(o.id, 'confirm-handover')} className={primaryBtn}>{o.paymentMethod === 'CASH' ? 'Đã giao sách và nhận tiền' : 'Đã giao sách'}</button>
-        )}
+        ))}
         {['ACCEPTED', 'AWAITING_PAYMENT', 'BUYER_REPORTED_PAID', 'AWAITING_HANDOVER'].includes(o.status) && (
           <>
             <button onClick={() => void orderAction(o.id, 'cancel', { reason: 'Người bán hủy' })} className={ghostBtn}>Hủy đơn</button>
@@ -321,6 +331,22 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
             <span>· Hạn xử lý {new Date(o.expiresAt).toLocaleDateString('vi-VN')}</span>
           )}
         </p>
+        {o.status === 'AWAITING_HANDOVER' && (
+          <div className="mt-3 rounded-xl bg-pagebg p-3 text-sm">
+            <p className="font-semibold text-petrol">Xác nhận bàn giao hai phía</p>
+            <ul className="mt-2 space-y-1">
+              <li className="flex items-center gap-2">
+                <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${o.sellerHandoverConfirmed ? 'bg-mint-text' : 'bg-amber'}`} />
+                <span>Người bán: {o.sellerHandoverConfirmed ? 'đã xác nhận giao sách' : 'đang chờ xác nhận giao'}</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${o.buyerHandoverConfirmed ? 'bg-mint-text' : 'bg-amber'}`} />
+                <span>Người mua: {o.buyerHandoverConfirmed ? 'đã xác nhận nhận sách' : 'đang chờ xác nhận nhận'}</span>
+              </li>
+            </ul>
+            <p className="mt-2 text-xs text-muted">Đơn chỉ hoàn tất khi đủ xác nhận của cả hai phía.</p>
+          </div>
+        )}
         <PartnerContact order={o} token={accessToken} />
         <OrderTimeline orderId={o.id} token={accessToken} />
         {o.status === 'COMPLETED' && (
