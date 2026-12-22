@@ -30,6 +30,10 @@ export default function SellPage() {
   const [created, setCreated] = useState<Listing | null>(null);
   const [busy, setBusy] = useState(false);
   const [imageFiles, setImageFiles] = useState<File[]>([]);
+  const [wantedType, setWantedType] = useState('ANY');
+  const [maxPrice, setMaxPrice] = useState('');
+  const [minCondition, setMinCondition] = useState('');
+  const [wantNote, setWantNote] = useState('');
 
   useEffect(() => { fetchFaculties().then(setFaculties).catch(() => setError('Không tải được danh mục môn')); }, []);
   useEffect(() => {
@@ -67,6 +71,27 @@ export default function SellPage() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (!accessToken || !courseCode) return;
+    if (type === 'WANT') {
+      setError(''); setBusy(true);
+      try {
+        const res = await fetch(`${API_BASE}/me/wants`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json',
+                     Authorization: `Bearer ${accessToken}` },
+          body: JSON.stringify({
+            universityCode: 'HCMUE', courseCode, wantedType,
+            maxPriceVnd: maxPrice ? Number(maxPrice) : null,
+            minCondition: minCondition || null, note: wantNote,
+          }),
+        });
+        const body = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(body?.error?.message ?? 'Đăng tin tìm sách thất bại');
+        window.location.href = '/account';
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Đăng tin tìm sách thất bại');
+      } finally { setBusy(false); }
+      return;
+    }
     if (!freeTitle && bookId === '') { setError('Hãy chọn sách chuẩn hoặc nhập tên sách tự do'); return; }
     if (freeTitle && !title.trim()) { setError('Hãy nhập tên sách'); return; }
     if (type === 'SELL' && !acceptCash && !acceptTransfer) { setError('Hãy chọn ít nhất một phương thức thanh toán chấp nhận'); return; }
@@ -111,7 +136,7 @@ export default function SellPage() {
   return (
     <section className="mx-auto max-w-2xl">
       <p className="eyebrow">Đăng tin</p>
-      <h1 className="section-title">Đăng sách của bạn</h1>
+      <h1 className="section-title">{type === 'WANT' ? 'Đăng tin tìm sách' : 'Đăng sách của bạn'}</h1>
       <div className="title-rule" />
       <form onSubmit={onSubmit} className="card mt-6 space-y-4 p-6">
         <div className="flex gap-2" role="radiogroup" aria-label="Loại tin">
@@ -121,11 +146,48 @@ export default function SellPage() {
               {l}
             </button>
           ))}
+          <button type="button" onClick={() => setType('WANT')}
+            className={`rounded-full px-4 py-2 text-sm font-semibold ${type === 'WANT' ? 'bg-amber text-petrol-deep' : 'border border-teal text-teal'}`}>
+            Tìm
+          </button>
         </div>
         <select className={inputClass} value={courseCode} onChange={(e) => setCourseCode(e.target.value)} required>
           <option value="">Chọn môn học…</option>
           {courses.map((c) => <option key={c.code} value={c.code}>{c.code} — {c.name}</option>)}
         </select>
+        {type === 'WANT' && (
+          <>
+            <p className="text-sm text-muted">
+              Đăng nhu cầu theo môn học, hạn 30 ngày. Khi có sách khớp bạn nhận thông báo;
+              danh tính không hiện trên bảng nhu cầu công khai. Quản lý nhu cầu ở trang tài khoản.
+            </p>
+            <select className={inputClass} value={wantedType}
+              onChange={(e) => setWantedType(e.target.value)} aria-label="Loại giao dịch mong muốn">
+              <option value="ANY">Loại giao dịch mong muốn: Bất kỳ</option>
+              <option value="SELL">Loại giao dịch mong muốn: Mua</option>
+              <option value="EXCHANGE">Loại giao dịch mong muốn: Đổi</option>
+              <option value="GIFT">Loại giao dịch mong muốn: Xin tặng</option>
+            </select>
+            <input className={inputClass} type="number" min={1000} step={1000}
+              placeholder="Giá tối đa sẵn sàng trả (đ, không bắt buộc)"
+              value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} />
+            <select className={inputClass} value={minCondition}
+              onChange={(e) => setMinCondition(e.target.value)} aria-label="Tình trạng sách tối thiểu">
+              <option value="">Tình trạng sách tối thiểu: Không yêu cầu</option>
+              <option value="FAIR">Tình trạng sách tối thiểu: Cũ nhưng dùng tốt</option>
+              <option value="GOOD">Tình trạng sách tối thiểu: Tốt</option>
+              <option value="LIKE_NEW">Tình trạng sách tối thiểu: Như mới</option>
+            </select>
+            <div>
+              <textarea aria-label="Ghi chú nhu cầu" className={inputClass} maxLength={500}
+                placeholder="Ghi chú ngắn (bản in mong muốn, thời gian cần sách…, tối đa 500 ký tự)"
+                value={wantNote} onChange={(e) => setWantNote(e.target.value)} rows={3} />
+              <p className="mt-1 text-sm text-muted">Không ghi số điện thoại, email hay liên kết mạng xã hội. Liên hệ chỉ mở khi giao dịch được duyệt.</p>
+            </div>
+          </>
+        )}
+        {type !== 'WANT' && (
+        <>
         <label className="flex items-center gap-2 text-sm text-ink">
           <input type="checkbox" checked={freeTitle} onChange={(e) => setFreeTitle(e.target.checked)} />
           Sách không có trong danh mục sách chuẩn của môn
@@ -192,9 +254,11 @@ export default function SellPage() {
           <textarea aria-label="Mô tả tin" className={inputClass} maxLength={2000} placeholder="Mô tả thêm (bản in, phụ kiện kèm theo…, tối đa 2.000 ký tự)" value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
           <p className="mt-1 text-sm text-muted">Không ghi số điện thoại, email hay liên kết mạng xã hội trong mô tả. Liên hệ sẽ được chia sẻ riêng khi giao dịch được duyệt.</p>
         </div>
+        </>
+        )}
         {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>}
         <button disabled={busy} className="w-full rounded-full bg-amber px-5 py-3 font-bold text-petrol-deep disabled:opacity-60">
-          {busy ? 'Đang đăng…' : 'Đăng tin'}
+          {busy ? 'Đang đăng…' : type === 'WANT' ? 'Đăng tin tìm sách' : 'Đăng tin'}
         </button>
       </form>
     </section>
