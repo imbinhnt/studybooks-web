@@ -155,10 +155,10 @@ function StatusFilter({ label, value, options, onChange, total }: {
   const active = options.find((o) => o.value === value);
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-ink">
-      <label className="flex items-center gap-2">
+      <label className="flex min-w-0 flex-1 items-center gap-2">
         {label}
         <select value={value} onChange={(e) => onChange(e.target.value)}
-          className="min-w-0 rounded-xl border border-cardline bg-white px-3 py-1.5">
+          className="min-w-0 flex-1 rounded-xl border border-cardline bg-white px-3 py-1.5">
           {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </label>
@@ -179,6 +179,7 @@ function StatusFilter({ label, value, options, onChange, total }: {
 
 const ORDER_FILTER_OPTIONS = [
   { value: '', label: 'Tất cả trạng thái' },
+  { value: 'OPEN', label: 'Đang xử lý' },
   ...Object.entries(ORDER_STATUS_LABELS).map(([value, label]) => ({ value, label })),
 ];
 
@@ -213,6 +214,7 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
   const [summary, setSummary] = useState({
     availableListings: 0, allListings: 0, openOrders: 0,
     completedOrders: 0, waitingSales: 0, awaitingHandover: 0, disputed: 0,
+    openIncoming: 0, openOutgoing: 0,
   });
   const [tab, setTab] = useState<'overview' | 'orders' | 'listings' | 'notifications'>('overview');
   const [orderSide, setOrderSide] = useState<'incoming' | 'outgoing'>('incoming');
@@ -265,6 +267,8 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
           waitingSales: summaryRes?.waitingSales ?? 0,
           awaitingHandover: summaryRes?.awaitingHandover ?? 0,
           disputed: summaryRes?.disputed ?? 0,
+          openIncoming: summaryRes?.openIncoming ?? 0,
+          openOutgoing: summaryRes?.openOutgoing ?? 0,
         });
       } catch {
         if (!cancelled) setOrdersError(true);
@@ -514,7 +518,7 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
 
   const stats = [
     { label: 'Tin đang trống', value: availableListings, sub: `trong ${summary.allListings} tin của tôi`, tab: 'listings' as const, preset: 'available' },
-    { label: 'Đơn đang xử lý', value: openOrders, sub: waitingSales > 0 ? `${waitingSales} yêu cầu chờ bạn duyệt` : 'không có yêu cầu chờ duyệt', tab: 'orders' as const },
+    { label: 'Đơn đang xử lý', value: openOrders, sub: waitingSales > 0 ? `${waitingSales} yêu cầu chờ bạn duyệt` : 'không có yêu cầu chờ duyệt', tab: 'orders' as const, preset: 'open' },
     { label: 'Giao dịch hoàn tất', value: completedOrders, sub: 'cả mua, đổi và tặng', tab: 'orders' as const, completed: true },
     { label: 'Thông báo chưa đọc', value: unread, sub: unread > 0 ? 'bấm để xem ngay' : 'đã đọc hết', tab: 'notifications' as const, preset: 'unread' },
   ];
@@ -553,6 +557,11 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
               setTab(stat.tab);
               if ('preset' in stat && stat.preset === 'available') {
                 setListingsFilter('AVAILABLE'); setListingsPage(0);
+              }
+              if ('preset' in stat && stat.preset === 'open') {
+                setSalesFilter('OPEN'); setSalesPage(0);
+                setOrdersFilter('OPEN'); setOrdersPage(0);
+                setOrderSide(summary.openIncoming > 0 ? 'incoming' : 'outgoing');
               }
               if ('preset' in stat && stat.preset === 'unread') {
                 setNotificationsFilter('UNREAD'); setNotificationsPage(0);
