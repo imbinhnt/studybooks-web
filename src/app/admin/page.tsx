@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import { LISTING_STATUS_LABELS, ORDER_STATUS_LABELS, TYPE_LABELS, formatVnd } from '@/lib/listings';
+import AdminDisputes from './AdminDisputes';
 
 type AdminListing = {
   id: number;
@@ -147,6 +148,8 @@ export default function AdminPage() {
         <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>
       )}
       {loading && <p className="mt-4 text-sm text-muted">Đang tải dữ liệu quản trị…</p>}
+
+      {accessToken && <AdminDisputes token={accessToken} />}
 
       <h2 className="mt-8 text-xl font-bold text-petrol">Tin đăng ({listings.length})</h2>
       <ul className="mt-3 grid gap-3 lg:grid-cols-2">
