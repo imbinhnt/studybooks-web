@@ -229,7 +229,7 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
       .then(async (res) => {
         if (res.ok) setWantsTotal(((await res.json()).data ?? []).length);
       }).catch(() => undefined);
-  }, [accessToken, revision]);
+  }, [accessToken]);
 
   const [revision, setRevision] = useState(0);
   const [ordersError, setOrdersError] = useState(false);
