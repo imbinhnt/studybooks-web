@@ -119,7 +119,7 @@ export default async function HonorPage({
           </p>
         </div>
       ) : (
-        <ul className="mt-3 space-y-2">
+        <ul className="mt-3 grid gap-2 lg:grid-cols-2">
           {trusted.slice(0, 10).map((e) => <MemberCard key={e.userId} e={e} kind="trusted" />)}
         </ul>
       )}
@@ -246,10 +246,12 @@ export default async function HonorPage({
       <div className="mt-4 lg:hidden">
         {block === 'givers' ? giversBlock : block === 'demand' ? demandBlock : trustedBlock}
       </div>
-      <div className="mt-6 hidden gap-6 lg:grid lg:grid-cols-3">
+      <div className="mt-6 hidden items-start gap-6 lg:grid lg:grid-cols-[2fr_1fr]">
         {trustedBlock}
-        {giversBlock}
-        {demandBlock}
+        <div className="space-y-6">
+          {giversBlock}
+          {demandBlock}
+        </div>
       </div>
 
       {board && (
