@@ -25,6 +25,7 @@ export function OrderRating({ orderId, partnerName, token, existing, onRated }: 
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
 
   if (existing) {
     return (
@@ -49,6 +50,19 @@ export function OrderRating({ orderId, partnerName, token, existing, onRated }: 
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) throw new Error(body?.error?.message ?? 'Gửi đánh giá thất bại');
+      if (imageFiles.length > 0) {
+        const form = new FormData();
+        imageFiles.slice(0, 3).forEach((f) => form.append('files', f));
+        const imgRes = await fetch(`/api/v1/orders/${orderId}/rating/images`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          body: form,
+        });
+        if (!imgRes.ok) {
+          const imgBody = await imgRes.json().catch(() => null);
+          throw new Error(imgBody?.error?.message ?? 'Đánh giá đã gửi nhưng ảnh chưa tải được');
+        }
+      }
       onRated(body.data);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Gửi đánh giá thất bại');
@@ -87,6 +101,16 @@ export function OrderRating({ orderId, partnerName, token, existing, onRated }: 
         placeholder="Nhận xét ngắn (không bắt buộc)"
         className="mt-3 w-full min-w-0 rounded-xl border border-cardline bg-white px-4 py-2 text-ink outline-none focus:border-petrol"
       />
+      <label className="mt-3 block text-sm text-ink">
+        <span className="font-semibold">Ảnh đánh giá (tối đa 3, không bắt buộc)</span>
+        <input type="file" accept="image/jpeg,image/png" multiple
+          aria-label="Ảnh đánh giá"
+          onChange={(e) => setImageFiles(Array.from(e.target.files ?? []).slice(0, 3))}
+          className="mt-1 block w-full text-sm" />
+      </label>
+      {imageFiles.length > 0 && (
+        <p className="mt-1 text-xs text-muted">Đã chọn {imageFiles.length} ảnh.</p>
+      )}
       {error && <p role="alert" className="mt-2 text-sm font-medium text-red-700">{error}</p>}
       <button
         type="button"

@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { API_BASE, fetchFaculties, type FacultyView } from '@/lib/api';
 import { GRADE_LABELS, MATCH_REASON_LABELS, TYPE_LABELS, formatVnd } from '@/lib/listings';
 import OrderActions from '@/components/OrderActions';
+import ListingCover from '@/components/ListingCover';
 
 type SearchItem = {
   listingId: number;
@@ -27,6 +28,8 @@ type SearchItem = {
   sellerRatingAverage: number | null;
   sellerRatingCount: number;
   courseTypicalSemester: number | null;
+  coverImageUrl: string | null;
+  coverIsIllustration: boolean;
 };
 
 const inputClass = 'rounded-xl border border-cardline bg-white px-4 py-3 text-ink outline-none focus:border-petrol';
@@ -173,6 +176,7 @@ function SearchContent() {
         <div className="mt-3 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => (
             <article key={item.listingId} className="card flex h-full min-w-0 flex-col break-words p-5">
+              <ListingCover url={item.coverImageUrl} illustration={item.coverIsIllustration} title={item.title} />
               <p className="mb-3 flex items-start gap-2 text-sm font-medium text-petrol">
                 <span className="chip">{item.universityCode}</span>
                 <span className="line-clamp-1 min-w-0">{item.universityName}</span>

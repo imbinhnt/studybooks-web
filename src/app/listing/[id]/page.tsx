@@ -17,6 +17,13 @@ interface ListingDetail {
   courses: { code: string; name: string; typicalSemester: number | null; universityCode: string | null; universityName: string | null }[];
   conditionItems: { itemCode: string; valueCode: string }[];
   seller: SellerSummary; createdAt: string;
+  images?: { id: number; url: string; sortOrder: number; illustration: boolean }[];
+  sellerReviews?: Review[];
+}
+
+interface Review {
+  id: number; stars: number; comment: string | null; raterName: string;
+  createdAt: string; imageUrls: string[];
 }
 
 const ORIGINALITY_LABELS: Record<string, string> = { ORIGINAL: 'Bản gốc', PHOTO: 'Bản photo' };
@@ -85,6 +92,22 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
       <p className="mt-1 text-sm text-muted">
         {listing.author ?? ''}{listing.isbn ? ` · ISBN ${listing.isbn}` : ''}
       </p>
+      {listing.images && listing.images.length > 0 && (
+        <section aria-label="Ảnh sách" className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {listing.images.map((image, index) => (
+            <figure key={image.id} className="relative">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={image.url} alt={index === 0 ? `Ảnh bìa ${listing.title}` : `Ảnh sách ${index + 1}`}
+                className="aspect-[4/3] w-full rounded-xl object-cover" />
+              {image.illustration && (
+                <figcaption className="absolute bottom-2 left-2 rounded-full bg-petrol-deep/85 px-2.5 py-1 text-[11px] font-semibold text-white">
+                  Ảnh minh họa
+                </figcaption>
+              )}
+            </figure>
+          ))}
+        </section>
+      )}
       <div className="card mt-5 p-5">
         <p className="text-2xl font-extrabold text-petrol">
           {listing.type === 'GIFT' ? 'Tặng miễn phí' : listing.type === 'EXCHANGE' ? 'Đổi sách' : formatVnd(listing.priceVnd)}
@@ -133,6 +156,29 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
         <p className="mt-2 text-xs text-muted">
           Thông tin liên hệ chỉ mở cho đối tác sau khi yêu cầu giao dịch được chấp nhận.
         </p>
+        {listing.sellerReviews && listing.sellerReviews.length > 0 && (
+          <>
+            <h3 className="mt-5 font-bold text-petrol">Đánh giá gần đây về chủ tin</h3>
+            <ul className="mt-2 space-y-3">
+              {listing.sellerReviews.map((review) => (
+                <li key={review.id} className="rounded-xl bg-mint-bg px-4 py-3 text-sm text-ink">
+                  <span className="font-bold text-amber-deep">{'★'.repeat(review.stars)}{'☆'.repeat(5 - review.stars)}</span>
+                  {' '}{review.raterName}
+                  {review.comment && <span className="mt-1 block">“{review.comment}”</span>}
+                  {review.imageUrls.length > 0 && (
+                    <span className="mt-2 flex flex-wrap gap-2">
+                      {review.imageUrls.map((url) => (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img key={url} src={url} alt="Ảnh đánh giá" loading="lazy"
+                          className="aspect-[4/3] w-20 rounded-lg object-cover" />
+                      ))}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
     </article>
   );
