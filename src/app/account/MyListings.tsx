@@ -32,12 +32,12 @@ export default function MyListings({ token, listings, onChanged }: {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [error, setError] = useState<Record<number, string>>({});
   const [notice, setNotice] = useState<Record<number, string>>({});
-  const [wantMatches, setWantMatches] = useState<Record<number, { wantId: number; courseCode: string; bookTitle?: string | null }[]>>({});
+  const [wantMatches, setWantMatches] = useState<Record<number, { wantId: number; courseCode: string; bookTitle?: string | null; wanterName: string }[]>>({});
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const entries: Record<number, { wantId: number; courseCode: string; bookTitle?: string | null }[]> = {};
+      const entries: Record<number, { wantId: number; courseCode: string; bookTitle?: string | null; wanterName: string }[]> = {};
       for (const l of listings) {
         if (l.status !== 'AVAILABLE' || l.type === 'EXCHANGE') continue;
         const res = await fetch(`${API_BASE}/me/listings/${l.id}/want-matches`, {
@@ -143,7 +143,7 @@ export default function MyListings({ token, listings, onChanged }: {
                   <button key={w.wantId} type="button" disabled={busyId === l.id}
                     onClick={() => void propose(l, w.wantId)}
                     className="rounded-full bg-amber px-3 py-2 text-sm font-bold text-petrol-deep disabled:opacity-60">
-                    Đề xuất cho nhu cầu {w.courseCode}{w.bookTitle ? `: ${w.bookTitle}` : ''}
+                    Đề xuất cho {w.wanterName}{w.bookTitle ? ` · ${w.bookTitle}` : ` · ${w.courseCode}`}
                   </button>
                 ))}
                 <button type="button" disabled={busyId === l.id}
