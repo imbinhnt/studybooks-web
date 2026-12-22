@@ -26,6 +26,7 @@ interface HonorBoard {
 
 interface DemandEntry {
   universityCode: string; courseCode: string; courseName: string; seekers: number;
+  topBookTitle?: string | null; topBookSeekers?: number;
 }
 
 async function fetchDemand(): Promise<DemandEntry[]> {
@@ -129,7 +130,14 @@ export default async function HonorPage({
             {demand.map((d) => (
               <li key={`${d.universityCode}-${d.courseCode}`}
                 className="flex flex-wrap items-center justify-between gap-2">
-                <span><strong>{d.courseCode}</strong> · {d.courseName} ({d.universityCode})</span>
+                <span>
+                  <strong>{d.courseCode}</strong> · {d.courseName} ({d.universityCode})
+                  {d.topBookTitle && (d.topBookSeekers ?? 0) >= 2 && (
+                    <span className="block text-muted">
+                      Sách được cần nhiều nhất: {d.topBookTitle} ({d.topBookSeekers} người)
+                    </span>
+                  )}
+                </span>
                 <span className="rounded-full bg-mint-bg px-2.5 py-0.5 text-xs font-bold text-petrol">
                   {d.seekers} sinh viên đang cần
                 </span>
