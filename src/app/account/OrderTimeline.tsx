@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { API_BASE } from '@/lib/api';
 
-type Entry = { status: string; label: string; at: string };
+type Entry = { status: string; label: string; at: string; reason?: string | null };
 
 export default function OrderTimeline({ orderId, token }: { orderId: number; token: string }) {
   const [open, setOpen] = useState(false);
@@ -45,6 +45,7 @@ export default function OrderTimeline({ orderId, token }: { orderId: number; tok
                 <p className="text-xs text-muted">
                   {new Date(entry.at).toLocaleString('vi-VN')}
                 </p>
+                {entry.reason && <p className="text-xs text-muted">Lý do: {entry.reason}</p>}
               </li>
             );
           })}
