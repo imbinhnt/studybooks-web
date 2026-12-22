@@ -8,6 +8,7 @@ type Want = {
   id: number; universityCode: string; courseCode: string; courseName: string;
   wantedType: string; maxPriceVnd: number | null; minCondition: string | null;
   note: string; status: string; expiresAt: string; matchingListings: number;
+  bookId: number | null; bookTitle: string | null;
 };
 
 const TYPE_LABELS: Record<string, string> = {
@@ -64,6 +65,7 @@ export default function MyWants({ token }: { token: string }) {
                 </span>
               </p>
               <p className="mt-1 text-muted">
+                {w.bookTitle ? `Sách mong muốn: ${w.bookTitle} · ` : 'Bất kỳ sách của môn · '}
                 {TYPE_LABELS[w.wantedType] ?? w.wantedType}
                 {w.maxPriceVnd ? ` · tối đa ${formatVnd(w.maxPriceVnd)}` : ''}
                 {' · '}hạn {new Date(w.expiresAt).toLocaleDateString('vi-VN')}

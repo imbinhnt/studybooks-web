@@ -34,6 +34,8 @@ export default function SellPage() {
   const [maxPrice, setMaxPrice] = useState('');
   const [minCondition, setMinCondition] = useState('');
   const [wantNote, setWantNote] = useState('');
+  const [wantBook, setWantBook] = useState('ANY'); // ANY | FREE | book id
+  const [wantBookTitle, setWantBookTitle] = useState('');
 
   useEffect(() => { fetchFaculties().then(setFaculties).catch(() => setError('Không tải được danh mục môn')); }, []);
   useEffect(() => {
@@ -82,6 +84,8 @@ export default function SellPage() {
             universityCode: 'HCMUE', courseCode, wantedType,
             maxPriceVnd: maxPrice ? Number(maxPrice) : null,
             minCondition: minCondition || null, note: wantNote,
+            bookId: wantBook !== 'ANY' && wantBook !== 'FREE' ? Number(wantBook) : null,
+            bookTitle: wantBook === 'FREE' ? wantBookTitle.trim() : null,
           }),
         });
         const body = await res.json().catch(() => null);
@@ -161,6 +165,22 @@ export default function SellPage() {
               Đăng nhu cầu theo môn học, hạn 30 ngày. Khi có sách khớp bạn nhận thông báo;
               danh tính không hiện trên bảng nhu cầu công khai. Quản lý nhu cầu ở trang tài khoản.
             </p>
+            <select className={inputClass} value={wantBook}
+              onChange={(e) => setWantBook(e.target.value)} aria-label="Sách mong muốn"
+              disabled={!courseCode}>
+              <option value="ANY">{courseCode ? 'Sách mong muốn: Bất kỳ sách của môn này' : 'Chọn môn trước để chọn sách'}</option>
+              {books.map((b) => (
+                <option key={b.id} value={b.id}>
+                  Sách chuẩn: {b.title}{b.editionYear ? ` (${b.editionYear})` : ''}
+                </option>
+              ))}
+              <option value="FREE">Sách ngoài danh mục (ghi tên sách)</option>
+            </select>
+            {wantBook === 'FREE' && (
+              <input className={inputClass} maxLength={400}
+                placeholder="Tên sách mong muốn (nhập đúng bìa sách)"
+                value={wantBookTitle} onChange={(e) => setWantBookTitle(e.target.value)} required />
+            )}
             <select className={inputClass} value={wantedType}
               onChange={(e) => setWantedType(e.target.value)} aria-label="Loại giao dịch mong muốn">
               <option value="ANY">Loại giao dịch mong muốn: Bất kỳ</option>
