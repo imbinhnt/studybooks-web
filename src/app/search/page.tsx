@@ -8,6 +8,7 @@ import { GRADE_LABELS, MATCH_REASON_LABELS, TYPE_LABELS, formatVnd } from '@/lib
 import OrderActions from '@/components/OrderActions';
 import ListingCover from '@/components/ListingCover';
 import TrustedBadge from '@/components/TrustedBadge';
+import SearchableSelect from '@/components/SearchableSelect';
 
 type SearchItem = {
   listingId: number;
@@ -136,11 +137,13 @@ function SearchContent() {
           {university && !universities.has(university) && <option value={university}>{university}</option>}
           {Array.from(universities, ([code, name]) => <option key={code} value={code}>{code} — {name}</option>)}
         </select>
-        <select aria-label="Môn học" className={`${inputClass} col-span-2 min-w-0 text-ellipsis xl:col-span-1`} value={course} onChange={(e) => setCourse(e.target.value)}>
-          <option value="">Mọi môn học</option>
-          {course && !courses.has(course) && <option value={course}>{course}</option>}
-          {Array.from(courses, ([code, names]) => <option key={code} value={code}>{code} — {Array.from(names).join(' / ')}</option>)}
-        </select>
+        <div className="col-span-2 min-w-0 xl:col-span-1">
+          <SearchableSelect label="Môn học" placeholder="Mọi môn học, gõ để tìm…"
+            value={course} onChange={setCourse}
+            options={Array.from(courses, ([code, names]) => ({
+              value: code, label: `${code} — ${Array.from(names).join(' / ')}`,
+            }))} />
+        </div>
         <select aria-label="Tình trạng" className={`${inputClass} min-w-0 max-sm:px-2 max-sm:text-sm`} value={grade} onChange={(e) => setGrade(e.target.value)}>
           <option value="">Mọi tình trạng</option>
           {Object.entries(GRADE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
