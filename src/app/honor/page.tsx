@@ -55,7 +55,9 @@ function MemberCard({ e, kind }: { e: HonorEntry; kind: 'trusted' | 'giver' }) {
         </span>
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-2 font-bold text-ink">
-            {e.displayName}
+            <Link href={`/seller/${e.userId}`} className="hover:text-petrol hover:underline">
+              {e.displayName}
+            </Link>
             {kind === 'trusted' && <TrustedBadge />}
           </p>
           {e.facultyName && <p className="text-sm text-muted">{e.facultyName}</p>}
@@ -102,7 +104,7 @@ export default async function HonorPage({
 
   const trustedBlock = (
     <section aria-label="Thành viên uy tín">
-      <h2 className="text-base font-bold text-ink">Thành viên uy tín</h2>
+      <h2 className="text-base font-bold text-ink">Thành viên uy tín · Top 10</h2>
       {stats && (
         <p className="mt-1 text-sm text-muted">
           {stats.completedTransactions} giao dịch hoàn tất hai phía trong cộng đồng
@@ -120,7 +122,7 @@ export default async function HonorPage({
         </div>
       ) : (
         <ul className="mt-3 space-y-3">
-          {trusted.slice(0, 5).map((e) => <MemberCard key={e.userId} e={e} kind="trusted" />)}
+          {trusted.slice(0, 10).map((e) => <MemberCard key={e.userId} e={e} kind="trusted" />)}
         </ul>
       )}
     </section>
