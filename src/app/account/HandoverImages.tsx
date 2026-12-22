@@ -97,7 +97,7 @@ export default function HandoverImages({ orderId, token, canUpload }: {
         </ul>
       )}
       {canUpload && (
-        <label className="mt-2 inline-block cursor-pointer rounded-full border border-teal px-4 py-1.5 text-sm font-semibold text-teal">
+        <label className="mt-2 inline-block cursor-pointer rounded-[10px] border border-teal px-4 py-1.5 text-sm font-semibold text-teal">
           {busy ? 'Đang tải…' : 'Đính ảnh bàn giao'}
           <input type="file" accept="image/jpeg,image/png" multiple className="sr-only" disabled={busy}
             onChange={(e) => { void add(e.target.files); e.target.value = ''; }} />

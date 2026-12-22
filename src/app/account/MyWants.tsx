@@ -41,7 +41,7 @@ export default function MyWants({ token }: { token: string }) {
   return (
     <div>
       <a href="/sell"
-        className="inline-flex h-11 items-center rounded-[10px] bg-amber px-4 text-[15px] font-bold text-petrol-deep">
+        className="inline-flex h-11 items-center rounded-[10px] bg-petrol px-4 text-[15px] font-bold text-white">
         Đăng tin tìm sách
       </a>
 
@@ -70,19 +70,19 @@ export default function MyWants({ token }: { token: string }) {
               <div className="mt-3 flex flex-wrap gap-2">
                 {w.status === 'OPEN' && w.matchingListings > 0 && (
                   <Link href={`/search?course=${w.courseCode}`}
-                    className="rounded-full bg-amber px-4 py-1.5 text-sm font-bold text-petrol-deep">
+                    className="rounded-[10px] bg-petrol px-4 py-1.5 text-sm font-bold text-white">
                     Xem tin khớp
                   </Link>
                 )}
                 {w.status === 'OPEN' && (
                   <button type="button" onClick={() => void act(w.id, 'withdraw')}
-                    className="rounded-full border border-red-300 px-4 py-1.5 font-semibold text-red-700">
+                    className="rounded-[10px] border border-red-300 px-4 py-1.5 font-semibold text-red-700">
                     Rút nhu cầu
                   </button>
                 )}
                 {(w.status === 'OPEN' || w.status === 'EXPIRED') && (
                   <button type="button" onClick={() => void act(w.id, 'renew')}
-                    className="rounded-full border border-teal px-4 py-1.5 font-semibold text-teal">
+                    className="rounded-[10px] border border-teal px-4 py-1.5 font-semibold text-teal">
                     Gia hạn 30 ngày
                   </button>
                 )}

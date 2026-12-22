@@ -102,14 +102,14 @@ export default function PaymentSimulator({ orderId, token, onChanged }: {
   if (!open) {
     return (
       <button type="button" onClick={() => void start()}
-        className="rounded-full bg-amber px-4 py-1 text-sm font-bold text-petrol-deep">
+        className="rounded-[10px] bg-petrol px-4 py-1 text-sm font-bold text-white">
         Thanh toán mô phỏng
       </button>
     );
   }
   return (
-    <div className="mt-3 w-full rounded-xl border-2 border-dashed border-amber-deep bg-amber-soft p-4">
-      <p className="font-bold text-petrol-deep">Môi trường mô phỏng — không phát sinh tiền thật</p>
+    <div className="mt-3 w-full rounded-xl border-2 border-dashed border-amber-deep bg-petrol-soft p-4">
+      <p className="font-bold text-white">Môi trường mô phỏng — không phát sinh tiền thật</p>
       <p className="mt-1 text-sm text-muted">
         Nền tảng không chạm tiền, không lưu thông tin ngân hàng. Sau mô phỏng thành công,
         chủ tin vẫn phải xác nhận đã thu tiền như giao dịch thật.
@@ -136,15 +136,15 @@ export default function PaymentSimulator({ orderId, token, onChanged }: {
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             <button type="button" disabled={busy} onClick={() => void simulate('SUCCEEDED')}
-              className="rounded-full bg-petrol px-4 py-2 text-sm font-bold text-white disabled:opacity-60">
+              className="rounded-[10px] bg-petrol px-4 py-2 text-sm font-bold text-white disabled:opacity-60">
               Mô phỏng thành công
             </button>
             <button type="button" disabled={busy} onClick={() => void simulate('FAILED')}
-              className="rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-60">
+              className="rounded-[10px] border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-60">
               Mô phỏng thất bại
             </button>
             <button type="button" disabled={busy} onClick={() => void simulate('TIMED_OUT')}
-              className="rounded-full border border-cardline px-4 py-2 text-sm font-semibold text-ink disabled:opacity-60">
+              className="rounded-[10px] border border-cardline px-4 py-2 text-sm font-semibold text-ink disabled:opacity-60">
               Mô phỏng hết thời gian chờ
             </button>
           </div>
@@ -153,11 +153,11 @@ export default function PaymentSimulator({ orderId, token, onChanged }: {
       {!session && !busy && (
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" onClick={() => void start()}
-            className="rounded-full bg-amber px-4 py-2 text-sm font-bold text-petrol-deep">
+            className="rounded-[10px] bg-petrol px-4 py-2 text-sm font-bold text-white">
             Mở phiên thanh toán mới
           </button>
           <button type="button" onClick={() => setOpen(false)}
-            className="rounded-full border border-cardline px-4 py-2 text-sm font-semibold text-ink">
+            className="rounded-[10px] border border-cardline px-4 py-2 text-sm font-semibold text-ink">
             Đóng
           </button>
         </div>

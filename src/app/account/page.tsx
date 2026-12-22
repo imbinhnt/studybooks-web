@@ -13,9 +13,9 @@ import PaymentSimulator from './PaymentSimulator';
 import { ORDER_STATUS_LABELS, fetchMyListings, formatVnd, type Listing } from '@/lib/listings';
 
 const inputClass = 'w-full rounded-xl border border-cardline bg-white px-4 py-3 text-ink outline-none focus:border-petrol';
-const primaryBtn = 'rounded-full bg-amber px-4 py-2 text-sm font-bold text-petrol-deep hover:bg-amber-bright';
-const secondaryBtn = 'rounded-full border border-teal px-4 py-2 text-sm font-semibold text-teal hover:bg-teal hover:text-white';
-const dangerBtn = 'rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50';
+const primaryBtn = 'rounded-[10px] bg-petrol px-4 py-2 text-sm font-bold text-white hover:bg-petrol-bright';
+const secondaryBtn = 'rounded-[10px] border border-teal px-4 py-2 text-sm font-semibold text-teal hover:bg-teal hover:text-white';
+const dangerBtn = 'rounded-[10px] border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50';
 const ghostBtn = 'rounded-full px-3 py-2 text-sm font-semibold text-muted hover:bg-pagebg hover:text-ink';
 const ghostDangerBtn = 'rounded-full px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50';
 
@@ -65,10 +65,10 @@ const OPEN_STATUSES = [
 // Màu trạng thái nhất quán theo ngữ nghĩa: chờ xử lý hổ phách, đang chạy xanh
 // petrol, hoàn tất xanh lá, đóng/hủy xám, tranh chấp đỏ.
 const ORDER_BADGE_CLASSES: Record<string, string> = {
-  REQUESTED: 'bg-amber-soft text-amber-deep',
+  REQUESTED: 'bg-petrol-soft text-amber-deep',
   SUSPENDED: 'bg-slate-100 text-slate-600',
   ACCEPTED: 'bg-sky-100 text-sky-800',
-  AWAITING_PAYMENT: 'bg-amber-soft text-amber-deep',
+  AWAITING_PAYMENT: 'bg-petrol-soft text-amber-deep',
   BUYER_REPORTED_PAID: 'bg-sky-100 text-sky-800',
   SELLER_CONFIRMED_RECEIVED: 'bg-sky-100 text-sky-800',
   AWAITING_HANDOVER: 'bg-sky-100 text-sky-800',
@@ -135,14 +135,14 @@ function Pager({ page, total, onPage }: { page: number; total: number; onPage: (
   return (
     <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
       <button type="button" disabled={page === 0} onClick={() => onPage(page - 1)}
-        className="rounded-full border border-teal px-3 py-1.5 font-semibold text-teal disabled:opacity-40">
+        className="rounded-[10px] border border-teal px-3 py-1.5 font-semibold text-teal disabled:opacity-40">
         Trước
       </button>
       <span className="text-muted">
         Trang {page + 1}/{totalPages} · Đang hiện {from}–{to}/{total}
       </span>
       <button type="button" disabled={page + 1 >= totalPages} onClick={() => onPage(page + 1)}
-        className="rounded-full border border-teal px-3 py-1.5 font-semibold text-teal disabled:opacity-40">
+        className="rounded-[10px] border border-teal px-3 py-1.5 font-semibold text-teal disabled:opacity-40">
         Sau
       </button>
     </div>
@@ -512,11 +512,11 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
             <p className="font-semibold text-petrol">Xác nhận bàn giao hai phía</p>
             <ul className="mt-2 space-y-1">
               <li className="flex items-center gap-2">
-                <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${o.sellerHandoverConfirmed ? 'bg-mint-text' : 'bg-amber'}`} />
+                <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${o.sellerHandoverConfirmed ? 'bg-mint-text' : 'bg-petrol'}`} />
                 <span>Người bán: {o.sellerHandoverConfirmed ? 'đã xác nhận giao sách' : 'đang chờ xác nhận giao'}</span>
               </li>
               <li className="flex items-center gap-2">
-                <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${o.buyerHandoverConfirmed ? 'bg-mint-text' : 'bg-amber'}`} />
+                <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${o.buyerHandoverConfirmed ? 'bg-mint-text' : 'bg-petrol'}`} />
                 <span>Người mua: {o.buyerHandoverConfirmed ? 'đã xác nhận nhận sách' : 'đang chờ xác nhận nhận'}</span>
               </li>
             </ul>
@@ -567,7 +567,7 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
               Email trường đã xác minh{user.universityCode ? ` · ${user.universityCode}` : ''}
             </p>
           ) : (
-            <p className="mt-2 inline-flex rounded-full bg-amber-soft px-3 py-1 text-xs font-semibold text-amber-deep">
+            <p className="mt-2 inline-flex rounded-[10px] bg-petrol-soft px-3 py-1 text-xs font-semibold text-amber-deep">
               Email trường{user.universityCode ? ` ${user.universityCode}` : ''} · chưa xác minh hộp thư
             </p>
           )}
@@ -683,13 +683,13 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
           <div className="flex gap-2" role="tablist" aria-label="Chiều đơn">
             <button type="button" onClick={() => setOrderSide('incoming')}
               className={`rounded-full px-4 py-2 text-sm font-bold ${
-                orderSide === 'incoming' ? 'bg-amber text-petrol-deep'
+                orderSide === 'incoming' ? 'bg-petrol text-white'
                   : 'border border-cardline bg-white text-nav'}`}>
               Đơn đến ({salesTotal})
             </button>
             <button type="button" onClick={() => setOrderSide('outgoing')}
               className={`rounded-full px-4 py-2 text-sm font-bold ${
-                orderSide === 'outgoing' ? 'bg-amber text-petrol-deep'
+                orderSide === 'outgoing' ? 'bg-petrol text-white'
                   : 'border border-cardline bg-white text-nav'}`}>
               Đơn đi ({ordersTotal})
             </button>
@@ -831,9 +831,9 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
                   {notifications.map((item) => (
                     <li key={item.id}>
                       <button type="button" onClick={() => void markNotificationRead(item)}
-                        className={`w-full rounded-xl border px-4 py-3 text-left ${item.read ? 'border-cardline bg-white' : 'border-amber bg-amber-soft/50'}`}>
+                        className={`w-full rounded-xl border px-4 py-3 text-left ${item.read ? 'border-cardline bg-white' : 'border-amber bg-petrol-soft/50'}`}>
                         <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-petrol">
-                          {!item.read && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-amber" />}
+                          {!item.read && <span aria-hidden className="h-2 w-2 shrink-0 rounded-[10px] bg-petrol" />}
                           {NOTIFICATION_LABELS[item.type] ?? item.title}
                           {item.title ? ` · ${item.title}` : ''}
                         </span>
@@ -891,7 +891,7 @@ function LoginForm() {
         <input className={inputClass} type="email" placeholder="Email trường (bắt buộc khi đăng ký)" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <input className={inputClass} type="password" placeholder="Mật khẩu (tối thiểu 8 ký tự)" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
         {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>}
-        <button disabled={busy} className="w-full rounded-full bg-amber px-5 py-3 font-bold text-petrol-deep disabled:opacity-60">
+        <button disabled={busy} className="w-full rounded-[10px] bg-petrol px-5 py-3 font-bold text-white disabled:opacity-60">
           {busy ? 'Đang xử lý…' : mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'}
         </button>
         <p className="text-center text-sm text-muted">
@@ -939,7 +939,7 @@ function ProfileNameForm() {
           type="button"
           disabled={busy || !name.trim()}
           onClick={() => void save()}
-          className="rounded-full bg-amber px-4 py-2 text-sm font-bold text-petrol-deep disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-[10px] bg-petrol px-4 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
         >
           {busy ? 'Đang lưu…' : 'Lưu tên'}
         </button>

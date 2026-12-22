@@ -16,7 +16,7 @@ const LISTING_BADGE_CLASSES: Record<string, string> = {
   COMPLETED: 'bg-slate-100 text-slate-600',
   WITHDRAWN: 'bg-slate-100 text-slate-600',
   EXPIRED: 'bg-slate-100 text-slate-600',
-  HIDDEN_PENDING_REVIEW: 'bg-amber-soft text-amber-deep',
+  HIDDEN_PENDING_REVIEW: 'bg-petrol-soft text-amber-deep',
 };
 
 function expiryText(listing: Listing): string {
@@ -89,7 +89,7 @@ export default function MyListings({ token, listings, onChanged }: {
     return (
       <div className="rounded-xl border border-dashed border-cardline px-5 py-8 text-center">
         <p className="text-sm text-muted">Bạn chưa có tin nào. Đăng cuốn sách đã học xong để sinh viên khóa sau tìm thấy.</p>
-        <a href="/sell" className="mt-4 inline-block rounded-full bg-amber px-4 py-2 text-sm font-bold text-petrol-deep hover:bg-amber-bright">
+        <a href="/sell" className="mt-4 inline-block rounded-[10px] bg-petrol px-4 py-2 text-sm font-bold text-white hover:bg-petrol-bright">
           Đăng tin đầu tiên
         </a>
       </div>
@@ -104,7 +104,7 @@ export default function MyListings({ token, listings, onChanged }: {
           <li key={l.id} className={`flex h-full flex-col rounded-2xl border border-cardline bg-white p-4 ${editingId === l.id ? 'sm:col-span-2' : ''}`}>
             <div className="flex items-start justify-between gap-3">
               <p className="min-w-0 break-words font-semibold leading-snug text-ink">{l.title}</p>
-              <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold ${expired ? 'bg-amber-soft text-amber-deep' : LISTING_BADGE_CLASSES[l.status] ?? 'bg-slate-100 text-slate-600'}`}>
+              <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold ${expired ? 'bg-petrol-soft text-amber-deep' : LISTING_BADGE_CLASSES[l.status] ?? 'bg-slate-100 text-slate-600'}`}>
                 {expired ? 'Đã hết hạn' : LISTING_STATUS_LABELS[l.status] ?? l.status}
               </span>
             </div>
@@ -126,12 +126,12 @@ export default function MyListings({ token, listings, onChanged }: {
             {available && (
               <div className="mt-auto flex flex-wrap gap-2 pt-4">
                 <button type="button" disabled={busyId === l.id}
-                  className="rounded-full border border-teal px-4 py-2 text-sm font-semibold text-teal disabled:opacity-60"
+                  className="rounded-[10px] border border-teal px-4 py-2 text-sm font-semibold text-teal disabled:opacity-60"
                   onClick={() => setEditingId(editingId === l.id ? null : l.id)}>
                   {editingId === l.id ? 'Đóng form sửa' : 'Sửa tin'}
                 </button>
                 <button type="button" disabled={busyId === l.id}
-                  className="rounded-full border border-teal px-4 py-2 text-sm font-semibold text-teal disabled:opacity-60"
+                  className="rounded-[10px] border border-teal px-4 py-2 text-sm font-semibold text-teal disabled:opacity-60"
                   onClick={async () => {
                     if (await call(l, `/me/listings/${l.id}/renew`, 'POST')) {
                       setNotice((n) => ({ ...n, [l.id]: 'Đã gia hạn tới 30 ngày từ hiện tại.' }));
@@ -142,7 +142,7 @@ export default function MyListings({ token, listings, onChanged }: {
                 {(wantMatches[l.id] ?? []).map((w) => (
                   <button key={w.wantId} type="button" disabled={busyId === l.id}
                     onClick={() => void propose(l, w.wantId)}
-                    className="rounded-full bg-amber px-3 py-2 text-sm font-bold text-petrol-deep disabled:opacity-60">
+                    className="rounded-[10px] bg-petrol px-3 py-2 text-sm font-bold text-white disabled:opacity-60">
                     Đề xuất · {w.bookTitle ?? w.courseCode}
                     {' · '}{w.wantedType === 'SELL' ? 'Muốn mua' : w.wantedType === 'GIFT' ? 'Muốn được tặng' : w.wantedType === 'EXCHANGE' ? 'Muốn đổi' : 'Mọi hình thức'}
                     {w.maxPriceVnd ? ` · tối đa ${w.maxPriceVnd.toLocaleString('vi-VN')}đ` : ''}
@@ -260,7 +260,7 @@ function EditForm({ listing, busy, onSubmit }: {
         </label>
       </div>
       <button type="submit" disabled={busy}
-        className="rounded-full bg-amber px-5 py-2 font-bold text-petrol-deep disabled:cursor-not-allowed disabled:opacity-60">
+        className="rounded-[10px] bg-petrol px-5 py-2 font-bold text-white disabled:cursor-not-allowed disabled:opacity-60">
         {busy ? 'Đang lưu…' : 'Lưu thay đổi'}
       </button>
     </form>
