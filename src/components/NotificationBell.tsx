@@ -20,6 +20,10 @@ const TYPE_LABELS: Record<string, string> = {
   ORDER_ACCEPTED: 'Yêu cầu được duyệt',
   ORDER_REJECTED: 'Yêu cầu bị từ chối',
   ORDER_COMPLETED: 'Giao dịch hoàn tất',
+  ORDER_CANCELLED: 'Đơn đã hủy',
+  WANT_MATCH: 'Sách khớp nhu cầu',
+  WANT_DEMAND: 'Có người đang tìm sách',
+  WANT_PROPOSAL: 'Đề xuất cho nhu cầu của bạn',
 };
 
 export default function NotificationBell() {
@@ -68,7 +72,12 @@ export default function NotificationBell() {
       }
     }
     setOpen(false);
-    router.push('/account');
+    // Thong bao khop nhu cau mo dung tin; thong bao don mo trang tai khoan.
+    if ((item.type === 'WANT_MATCH' || item.type === 'WANT_DEMAND') && item.listingId > 0) {
+      router.push(`/listing/${item.listingId}`);
+    } else {
+      router.push('/account');
+    }
   }
 
   async function readAll() {
