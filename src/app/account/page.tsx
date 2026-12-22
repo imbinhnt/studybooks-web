@@ -221,6 +221,7 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
   });
   const [tab, setTab] = useState<'overview' | 'orders' | 'listings' | 'notifications'>('overview');
   const [orderSide, setOrderSide] = useState<'incoming' | 'outgoing'>('incoming');
+  const [listingSide, setListingSide] = useState<'sell' | 'want'>('sell');
 
   const [revision, setRevision] = useState(0);
   const [ordersError, setOrdersError] = useState(false);
@@ -740,8 +741,29 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
 
       {tab === 'listings' && (
         <div className="mt-6">
-          <SectionCard id="tin-cua-toi" title="Tin của tôi" count={listingsTotal}
-            description="Sửa, gia hạn hoặc rút tin đang đăng. Tin hết hạn sẽ tạm ẩn khỏi tìm kiếm.">
+          <div className="mb-4 grid h-10 max-w-[520px] grid-cols-2 overflow-hidden rounded-[10px] border border-cardline bg-white"
+            role="tablist" aria-label="Loại tin của tôi">
+            <button type="button" role="tab" aria-selected={listingSide === 'sell'}
+              onClick={() => setListingSide('sell')}
+              className={`flex items-center justify-center px-3 text-[15px] font-bold ${
+                listingSide === 'sell' ? 'bg-petrol text-white' : 'text-nav'}`}>
+              Tin bán của tôi ({listingsTotal})
+            </button>
+            <button type="button" role="tab" aria-selected={listingSide === 'want'}
+              onClick={() => setListingSide('want')}
+              className={`flex items-center justify-center px-3 text-[15px] font-bold ${
+                listingSide === 'want' ? 'bg-petrol text-white' : 'text-nav'}`}>
+              Tin tìm của tôi
+            </button>
+          </div>
+          {listingSide === 'want' ? (
+            <SectionCard id="tin-tim-cua-toi" title="Tin tìm của tôi"
+              description="Nhu cầu tìm sách của bạn, ẩn danh trên bảng nhu cầu.">
+              <MyWants token={accessToken} />
+            </SectionCard>
+          ) : (
+          <SectionCard id="tin-cua-toi" title="Tin bán của tôi" count={listingsTotal}
+            description="Bán, đổi, tặng. Sửa, gia hạn hoặc rút tin đang đăng. Tin hết hạn sẽ tạm ẩn khỏi tìm kiếm.">
             <StatusFilter label="Lọc trạng thái" value={listingsFilter}
               options={[
                 { value: '', label: 'Tất cả trạng thái' },
@@ -763,8 +785,8 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
                 onChanged={() => setRevision((v) => v + 1)} />
             )}
             <Pager page={listingsPage} total={listingsTotal} onPage={setListingsPage} />
-            <MyWants token={accessToken} />
           </SectionCard>
+          )}
 
         </div>
       )}
