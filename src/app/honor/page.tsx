@@ -4,8 +4,8 @@ import { API_BASE } from '@/lib/api';
 import TrustedBadge from '@/components/TrustedBadge';
 
 export const metadata: Metadata = {
-  title: 'Vinh danh cộng đồng | StudyBooks',
-  description: 'Thành viên uy tín và người tặng sách nhiều nhất trên StudyBooks, theo học kỳ và khoa.',
+  title: 'Cộng đồng uy tín | StudyBooks',
+  description: 'Thành viên uy tín và người tặng sách nhiều nhất trên StudyBooks, theo khoa.',
 };
 
 interface HonorEntry {
@@ -15,7 +15,6 @@ interface HonorEntry {
 }
 
 interface HonorBoard {
-  semester: string; semesterLabel: string;
   criteria: {
     minCappedCompleted: number; partnerCap: number; minRatingAverage: number;
     minRatings: number; minCompletionRate: number; noOpenDispute: boolean;
@@ -25,9 +24,8 @@ interface HonorBoard {
   givers: HonorEntry[];
 }
 
-async function fetchBoard(semester?: string, faculty?: string): Promise<HonorBoard | null> {
+async function fetchBoard(faculty?: string): Promise<HonorBoard | null> {
   const params = new URLSearchParams();
-  if (semester) params.set('semester', semester);
   if (faculty) params.set('faculty', faculty);
   try {
     const res = await fetch(`${API_BASE}/honor?${params.toString()}`, { cache: 'no-store' });
@@ -38,32 +36,17 @@ async function fetchBoard(semester?: string, faculty?: string): Promise<HonorBoa
   }
 }
 
-function semesterOptions(current: string): { value: string; label: string }[] {
-  const [yearText, termText] = current.split('-');
-  const year = Number(yearText);
-  const term = Number(termText);
-  const options: { value: string; label: string }[] = [];
-  let y = year;
-  let t = term;
-  for (let i = 0; i < 6; i++) {
-    options.push({ value: `${y}-${t}`, label: `Học kỳ ${t} ${y}-${y + 1}` });
-    t -= 1;
-    if (t === 0) { t = 3; y -= 1; }
-  }
-  return options;
-}
-
 export default async function HonorPage({
   searchParams,
 }: {
-  searchParams: Promise<{ semester?: string; faculty?: string }>;
+  searchParams: Promise<{ faculty?: string }>;
 }) {
-  const { semester, faculty } = await searchParams;
-  const board = await fetchBoard(semester, faculty);
+  const { faculty } = await searchParams;
+  const board = await fetchBoard(faculty);
   if (!board) {
     return (
       <section className="card mx-auto max-w-2xl p-8 text-center">
-        <h1 className="text-xl font-bold text-petrol">Chưa tải được bảng vinh danh</h1>
+        <h1 className="text-xl font-bold text-petrol">Chưa tải được trang cộng đồng uy tín</h1>
         <p className="mt-2 text-sm text-muted">Vui lòng thử lại sau.</p>
       </section>
     );
@@ -71,23 +54,14 @@ export default async function HonorPage({
   const c = board.criteria;
   return (
     <section>
-      <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">Vinh danh cộng đồng</p>
-      <h1 className="mt-1 text-2xl font-extrabold text-petrol">{board.semesterLabel}</h1>
+      <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">Cộng đồng uy tín</p>
+      <h1 className="mt-1 text-2xl font-extrabold text-petrol">Thành viên uy tín của cộng đồng</h1>
       <p className="mt-2 max-w-3xl text-sm text-muted">
-        Bảng vinh danh ghi nhận đóng góp thật của sinh viên, không phải cuộc đua bán hàng.
+        Trang này ghi nhận đóng góp thật của sinh viên, không phải cuộc đua bán hàng.
         Huy hiệu uy tín không đổi thứ tự tìm kiếm và không ai mua được vị trí hiển thị.
       </p>
 
       <form method="get" className="mt-5 flex flex-wrap items-end gap-3">
-        <label className="text-sm text-ink">
-          Học kỳ
-          <select name="semester" defaultValue={board.semester}
-            className="mt-1 block rounded-xl border border-cardline bg-white px-3 py-2">
-            {semesterOptions(board.semester).map((o) => (
-              <option key={o.value} value={o.value}>{o.label}</option>
-            ))}
-          </select>
-        </label>
         <label className="text-sm text-ink">
           Khoa
           <select name="faculty" defaultValue={faculty ?? ''}
@@ -113,16 +87,14 @@ export default async function HonorPage({
           <li>Không có đơn tranh chấp đang mở.</li>
         </ul>
         <p className="mt-2 text-muted">
-          Bảng người tặng sách xếp theo số sách tặng đã hoàn tất trong học kỳ, cũng giới hạn
+          Bảng người tặng sách xếp theo tổng số sách tặng đã hoàn tất, cũng giới hạn
           tối đa {c.partnerCap} lần với cùng một người nhận. Khoa của thành viên suy ra từ
           học phần của các tin họ đăng.
         </p>
         <p className="mt-2 text-muted">
-          Tiêu chí xếp hạng: bảng thành viên uy tín chỉ tính giao dịch hoàn tất trong học kỳ
-          đang chọn, điều kiện vào bảng áp dụng trên số trong kỳ, xếp theo số giao dịch đã
-          giới hạn giảm dần rồi điểm đánh giá; bảng tặng sách xếp theo số sách tặng đã giới
-          hạn giảm dần. Chưa đủ điều kiện trong kỳ thì bảng để trống. Chạm vào huy hiệu
-          “Uy tín” để xem giải thích.
+          Tiêu chí xếp hạng: bảng thành viên uy tín xếp theo số giao dịch hoàn tất đã
+          giới hạn theo đối tác giảm dần rồi điểm đánh giá; bảng tặng sách xếp theo số
+          sách tặng đã giới hạn giảm dần. Chạm vào huy hiệu “Uy tín” để xem giải thích.
         </p>
       </div>
 
@@ -131,7 +103,7 @@ export default async function HonorPage({
           <h2 className="text-lg font-semibold text-petrol">Thành viên uy tín</h2>
           {board.trusted.length === 0 ? (
             <p className="mt-3 text-sm text-muted">
-              Chưa có thành viên nào đạt đủ điều kiện trong học kỳ và phạm vi đang xem. Điều kiện tính trên giao dịch hoàn tất trong kỳ, không tính trọn đời.
+              Chưa có thành viên nào đạt đủ điều kiện trong phạm vi đang xem.
             </p>
           ) : (
             <ol className="mt-4 space-y-3">
@@ -142,7 +114,7 @@ export default async function HonorPage({
                     {' '}<TrustedBadge />
                   </p>
                   <p className="mt-1 text-muted">
-                    {e.facultyName ?? 'Chưa rõ khoa'} · {e.cappedCompleted} giao dịch hoàn tất trong học kỳ
+                    {e.facultyName ?? 'Chưa rõ khoa'} · {e.cappedCompleted} giao dịch hoàn tất
                     (đã giới hạn theo đối tác)
                   </p>
                   <p className="mt-1 text-muted">
@@ -162,7 +134,7 @@ export default async function HonorPage({
           <h2 className="text-lg font-semibold text-petrol">Người tặng sách nhiều nhất</h2>
           {board.givers.length === 0 ? (
             <p className="mt-3 text-sm text-muted">
-              Chưa có giao dịch tặng sách hoàn tất đủ điều kiện trong học kỳ và phạm vi đang xem.
+              Chưa có giao dịch tặng sách hoàn tất đủ điều kiện trong phạm vi đang xem.
             </p>
           ) : (
             <ol className="mt-4 space-y-3">
@@ -172,7 +144,7 @@ export default async function HonorPage({
                     {i + 1}. <Link href={`/seller/${e.userId}`} className="hover:underline">{e.displayName}</Link>
                   </p>
                   <p className="mt-1 text-muted">
-                    {e.facultyName ?? 'Chưa rõ khoa'} · Đã tặng {e.cappedGifts} sách trong học kỳ
+                    {e.facultyName ?? 'Chưa rõ khoa'} · Đã tặng {e.cappedGifts} sách
                     (đã giới hạn theo người nhận)
                   </p>
                 </li>
