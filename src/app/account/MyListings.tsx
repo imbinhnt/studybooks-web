@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { API_BASE } from '@/lib/api';
 import {
   CHECKLIST, GRADE_LABELS, LISTING_STATUS_LABELS, TYPE_LABELS, formatVnd, type Listing,
@@ -32,6 +32,34 @@ export default function MyListings({ token, listings, onChanged }: {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [error, setError] = useState<Record<number, string>>({});
   const [notice, setNotice] = useState<Record<number, string>>({});
+  const [wantMatches, setWantMatches] = useState<Record<number, { wantId: number; courseCode: string }[]>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const entries: Record<number, { wantId: number; courseCode: string }[]> = {};
+      for (const l of listings) {
+        if (l.status !== 'AVAILABLE' || l.type === 'EXCHANGE') continue;
+        const res = await fetch(`${API_BASE}/me/listings/${l.id}/want-matches`, {
+          headers: { Authorization: `Bearer ${token}` }, cache: 'no-store',
+        }).catch(() => null);
+        if (res?.ok) entries[l.id] = (await res.json()).data;
+      }
+      if (!cancelled) setWantMatches(entries);
+    })();
+    return () => { cancelled = true; };
+  }, [token, listings]);
+
+  async function propose(listing: Listing, wantId: number) {
+    const ok = await call(listing, `/me/wants/${wantId}/proposals`, 'POST',
+      { listingId: listing.id });
+    if (ok) {
+      setNotice((n) => ({ ...n, [listing.id]:
+        'Đã gửi đề xuất. Người tìm sách duyệt mới giữ sách và mở liên hệ.' }));
+      setWantMatches((m) => ({ ...m,
+        [listing.id]: (m[listing.id] ?? []).filter((w) => w.wantId !== wantId) }));
+    }
+  }
 
   async function call(listing: Listing, path: string, method: string, body?: unknown) {
     setBusyId(listing.id);
@@ -111,6 +139,13 @@ export default function MyListings({ token, listings, onChanged }: {
                   }}>
                   Gia hạn 30 ngày
                 </button>
+                {(wantMatches[l.id] ?? []).map((w) => (
+                  <button key={w.wantId} type="button" disabled={busyId === l.id}
+                    onClick={() => void propose(l, w.wantId)}
+                    className="rounded-full bg-amber px-3 py-2 text-sm font-bold text-petrol-deep disabled:opacity-60">
+                    Đề xuất cho nhu cầu {w.courseCode}
+                  </button>
+                ))}
                 <button type="button" disabled={busyId === l.id}
                   className="rounded-full px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
                   onClick={async () => {

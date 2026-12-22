@@ -31,6 +31,7 @@ type Order = {
   sellerName: string;
   expiresAt: string;
   buyerHandoverConfirmed?: boolean;
+  proposal?: boolean;
   sellerHandoverConfirmed?: boolean;
 };
 
@@ -50,6 +51,7 @@ const NOTIFICATION_LABELS: Record<string, string> = {
   ORDER_COMPLETED: 'Giao dịch hoàn tất',
   WANT_MATCH: 'Có sách khớp nhu cầu',
   WANT_DEMAND: 'Có người tìm sách môn này',
+  WANT_PROPOSAL: 'Đề xuất sách cho nhu cầu của bạn',
 };
 
 const OPEN_STATUSES = [
@@ -360,9 +362,17 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
   function buyerActions(o: Order) {
     return (
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-cardline pt-4">
-        {o.status === 'REQUESTED' && (
+        {o.status === 'REQUESTED' && (o.proposal ? (
+          <>
+            <span className="w-full text-sm text-muted">
+              Chủ tin đề xuất sách này cho nhu cầu tìm sách của bạn. Duyệt để giữ sách và mở liên hệ.
+            </span>
+            <button onClick={() => void orderAction(o.id, 'accept', {})} className={primaryBtn}>Duyệt đề xuất</button>
+            <button onClick={() => void orderAction(o.id, 'reject')} className={dangerBtn}>Từ chối</button>
+          </>
+        ) : (
           <button onClick={() => void orderAction(o.id, 'withdraw')} className={secondaryBtn}>Rút yêu cầu</button>
-        )}
+        ))}
         {o.status === 'AWAITING_PAYMENT' && (
           <>
             <div className="w-full">
@@ -409,12 +419,19 @@ function SignedInAccount({ user, accessToken }: { user: User; accessToken: strin
   function sellerActions(o: Order) {
     return (
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-cardline pt-4">
-        {o.status === 'REQUESTED' && (
+        {o.status === 'REQUESTED' && (o.proposal ? (
+          <>
+            <span className="w-full text-sm text-muted">
+              Bạn đã đề xuất sách cho nhu cầu tìm sách. Đang chờ người tìm sách duyệt; sách chưa bị giữ.
+            </span>
+            <button onClick={() => void orderAction(o.id, 'withdraw')} className={secondaryBtn}>Rút đề xuất</button>
+          </>
+        ) : (
           <>
             <button onClick={() => void orderAction(o.id, 'accept', {})} className={primaryBtn}>Chấp nhận</button>
             <button onClick={() => void orderAction(o.id, 'reject')} className={dangerBtn}>Từ chối</button>
           </>
-        )}
+        ))}
         {o.status === 'BUYER_REPORTED_PAID' && (
           <button onClick={() => void orderAction(o.id, 'confirm-received')} className={primaryBtn}>Xác nhận đã nhận tiền</button>
         )}
