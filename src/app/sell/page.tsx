@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, type FormEvent } from 'react';
+import { Suspense, useEffect, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { API_BASE, fetchFaculties, type FacultyView as Faculty } from '@/lib/api';
 import { CHECKLIST, GRADE_LABELS, TYPE_LABELS, createListing, fetchCourseBooks, type Book, type Listing } from '@/lib/listings';
@@ -10,15 +11,26 @@ import SearchableSelect from '@/components/SearchableSelect';
 const inputClass = 'w-full rounded-xl border border-cardline bg-white px-4 py-3 text-ink outline-none focus:border-petrol';
 
 export default function SellPage() {
+  return (
+    <Suspense>
+      <SellForm />
+    </Suspense>
+  );
+}
+
+function SellForm() {
+  const params = useSearchParams();
   const { user, accessToken } = useAuth();
   const [faculties, setFaculties] = useState<Faculty[]>([]);
-  const [courseCode, setCourseCode] = useState('');
+  const [courseCode, setCourseCode] = useState(params.get('course') ?? '');
   const [books, setBooks] = useState<Book[]>([]);
   const [bookId, setBookId] = useState<number | ''>('');
   const [freeTitle, setFreeTitle] = useState(false);
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
-  const [type, setType] = useState('SELL');
+  const [type, setType] = useState(
+    ['SELL', 'EXCHANGE', 'GIFT', 'WANT'].includes(params.get('type') ?? '')
+      ? (params.get('type') as string) : 'SELL');
   const [price, setPrice] = useState('');
   const [grade, setGrade] = useState('GOOD');
   const [originality, setOriginality] = useState('ORIGINAL');
