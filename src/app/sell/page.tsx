@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useAuth } from '@/lib/auth';
 import { API_BASE, fetchFaculties, type FacultyView as Faculty } from '@/lib/api';
 import { CHECKLIST, GRADE_LABELS, TYPE_LABELS, createListing, fetchCourseBooks, type Book, type Listing } from '@/lib/listings';
+import SearchableSelect from '@/components/SearchableSelect';
 
 const inputClass = 'w-full rounded-xl border border-cardline bg-white px-4 py-3 text-ink outline-none focus:border-petrol';
 
@@ -155,27 +156,27 @@ export default function SellPage() {
             Tìm
           </button>
         </div>
-        <select className={inputClass} value={courseCode} onChange={(e) => setCourseCode(e.target.value)} required>
-          <option value="">Chọn môn học…</option>
-          {courses.map((c) => <option key={c.code} value={c.code}>{c.code} — {c.name}</option>)}
-        </select>
+        <SearchableSelect label="Môn học" placeholder="Gõ mã hoặc tên môn, không cần dấu…"
+          required value={courseCode} onChange={setCourseCode}
+          options={courses.map((c) => ({ value: c.code, label: `${c.code} — ${c.name}` }))} />
         {type === 'WANT' && (
           <>
             <p className="text-sm text-muted">
               Đăng nhu cầu theo môn học, hạn 30 ngày. Khi có sách khớp bạn nhận thông báo;
               danh tính không hiện trên bảng nhu cầu công khai. Quản lý nhu cầu ở trang tài khoản.
             </p>
-            <select className={inputClass} value={wantBook}
-              onChange={(e) => setWantBook(e.target.value)} aria-label="Sách mong muốn"
-              disabled={!courseCode}>
-              <option value="ANY">{courseCode ? 'Sách mong muốn: Bất kỳ sách của môn này' : 'Chọn môn trước để chọn sách'}</option>
-              {books.map((b) => (
-                <option key={b.id} value={b.id}>
-                  Sách chuẩn: {b.title}{b.editionYear ? ` (${b.editionYear})` : ''}
-                </option>
-              ))}
-              <option value="FREE">Sách ngoài danh mục (ghi tên sách)</option>
-            </select>
+            <SearchableSelect label="Sách mong muốn"
+              placeholder={courseCode ? 'Gõ tên sách hoặc tác giả, không cần dấu…' : 'Chọn môn trước để chọn sách'}
+              disabled={!courseCode} value={wantBook} onChange={setWantBook}
+              options={[
+                { value: 'ANY', label: 'Bất kỳ sách của môn này' },
+                ...books.map((b) => ({
+                  value: String(b.id),
+                  label: `Sách chuẩn: ${b.title}${b.editionYear ? ` (${b.editionYear})` : ''}`,
+                  hint: b.author || undefined,
+                })),
+                { value: 'FREE', label: 'Sách ngoài danh mục (ghi tên sách)' },
+              ]} />
             {wantBook === 'FREE' && (
               <input className={inputClass} maxLength={400}
                 placeholder="Tên sách mong muốn (nhập đúng bìa sách)"
@@ -218,10 +219,16 @@ export default function SellPage() {
             <input className={inputClass} placeholder="Tác giả (nếu có)" value={author} onChange={(e) => setAuthor(e.target.value)} />
           </>
         ) : (
-          <select className={inputClass} value={bookId} onChange={(e) => setBookId(Number(e.target.value))} required disabled={!courseCode}>
-            <option value="">{courseCode ? 'Chọn sách chuẩn của môn…' : 'Chọn môn trước'}</option>
-            {books.map((b) => <option key={b.id} value={b.id}>{b.title}{b.editionYear ? ` (${b.editionYear})` : ''}</option>)}
-          </select>
+          <SearchableSelect label="Sách chuẩn của môn"
+            placeholder={courseCode ? 'Gõ tên sách hoặc tác giả, không cần dấu…' : 'Chọn môn trước'}
+            required disabled={!courseCode}
+            value={bookId === '' ? '' : String(bookId)}
+            onChange={(v) => setBookId(v === '' ? '' : Number(v))}
+            options={books.map((b) => ({
+              value: String(b.id),
+              label: `${b.title}${b.editionYear ? ` (${b.editionYear})` : ''}`,
+              hint: b.author || undefined,
+            }))} />
         )}
         {type === 'SELL' && (
           <>
