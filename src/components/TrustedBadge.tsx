@@ -1,10 +1,30 @@
+'use client';
+
+import { useState } from 'react';
+
 export default function TrustedBadge() {
+  const [open, setOpen] = useState(false);
   return (
-    <span
-      title="Thành viên uy tín: đạt điều kiện công khai về giao dịch hoàn tất, đánh giá, tỉ lệ hoàn tất và không có tranh chấp đang mở"
-      className="inline-flex items-center gap-1 rounded-full bg-mint-bg px-2 py-0.5 text-xs font-bold text-petrol"
-    >
-      <span aria-hidden="true">✓</span> Uy tín
+    <span className="relative inline-flex">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-label="Giải thích huy hiệu thành viên uy tín"
+        onClick={() => setOpen((v) => !v)}
+        className="inline-flex items-center gap-1 rounded-full bg-mint-bg px-2 py-0.5 text-xs font-bold text-petrol"
+      >
+        <span aria-hidden="true">✓</span> Uy tín
+      </button>
+      {open && (
+        <span
+          role="tooltip"
+          className="absolute left-0 top-full z-30 mt-1 w-64 max-w-[80vw] rounded-xl border border-cardline bg-white p-3 text-left text-xs font-normal leading-relaxed text-ink shadow-lg"
+        >
+          Thành viên uy tín: tối thiểu 5 giao dịch hoàn tất hai phía (lặp lại với cùng
+          một đối tác tính tối đa 2 lần), điểm đánh giá từ 4,5 sao với tối thiểu 3 đánh
+          giá, tỉ lệ hoàn tất từ 70% đơn đã duyệt và không có tranh chấp đang mở.
+        </span>
+      )}
     </span>
   );
 }
