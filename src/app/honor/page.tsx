@@ -102,7 +102,13 @@ export default async function HonorPage({
 
   const trustedBlock = (
     <section aria-label="Thành viên uy tín">
-      <h2 className="text-lg font-bold text-ink">Thành viên uy tín</h2>
+      <h2 className="text-base font-bold text-ink">Thành viên uy tín</h2>
+      {stats && (
+        <p className="mt-1 text-sm text-muted">
+          {stats.completedTransactions} giao dịch hoàn tất hai phía trong cộng đồng
+          (dữ liệu minh họa).
+        </p>
+      )}
       {trusted.length === 0 ? (
         <div className="mt-3 rounded-2xl border border-cardline bg-white p-4 text-sm text-muted">
           <p>Chưa có thành viên uy tín{faculty ? ' ở khoa này' : ''}. Huy hiệu cần tối thiểu
@@ -122,7 +128,7 @@ export default async function HonorPage({
 
   const giversBlock = (
     <section aria-label="Người tặng sách">
-      <h2 className="text-lg font-bold text-ink">Người tặng sách</h2>
+      <h2 className="text-base font-bold text-ink">Người tặng sách</h2>
       {givers.length === 0 ? (
         <div className="mt-3 rounded-2xl border border-cardline bg-white p-4 text-sm text-muted">
           <p>Chưa có giao dịch tặng sách hoàn tất trong phạm vi đang xem. Sách cũ không dùng
@@ -142,7 +148,7 @@ export default async function HonorPage({
 
   const demandBlock = (
     <section aria-label="Sinh viên đang cần sách">
-      <h2 className="text-lg font-bold text-ink">Sinh viên đang cần sách</h2>
+      <h2 className="text-base font-bold text-ink">Sinh viên đang cần sách</h2>
       {demandList.length === 0 ? (
         <div className="mt-3 rounded-2xl border border-cardline bg-white p-4 text-sm text-muted">
           <p>Chưa có môn nào đủ số sinh viên đang tìm để hiện ẩn danh.</p>

@@ -51,9 +51,14 @@ function SearchContent() {
   const [sort, setSort] = useState(params.get('sort') ?? 'newest');
   const mode = params.get('mode') === 'wants' ? 'wants' : 'listings';
   const [seekers, setSeekers] = useState<number | null>(null);
+  const [available, setAvailable] = useState<number | null>(null);
   useEffect(() => {
     fetch(`${API_BASE}/community/stats`).then(async (res) => {
-      if (res.ok) setSeekers((await res.json()).data?.seekers ?? null);
+      if (res.ok) {
+        const data = (await res.json()).data;
+        setSeekers(data?.seekers ?? null);
+        setAvailable(data?.availableListings ?? null);
+      }
     }).catch(() => undefined);
   }, []);
   const [items, setItems] = useState<SearchItem[]>([]);
@@ -140,7 +145,7 @@ function SearchContent() {
           href={`/search${course ? `?course=${encodeURIComponent(course)}` : ''}`}
           className={`flex items-center justify-center px-3 text-[15px] font-bold ${
             mode === 'listings' ? 'bg-petrol text-white' : 'text-nav'}`}>
-          Sách đang có{mode === 'listings' ? ` (${total})` : ''}
+          Sách đang có ({mode === 'listings' ? total : available ?? total})
         </Link>
         <Link role="tab" aria-selected={mode === 'wants'}
           href={`/search?mode=wants${course ? `&course=${encodeURIComponent(course)}` : ''}`}
@@ -153,33 +158,33 @@ function SearchContent() {
         <WantsMode course={course} q={q} />
       ) : (
       <>
-      <div className="mt-6 grid grid-cols-2 items-stretch gap-3 md:grid-cols-4 xl:grid-cols-[1.3fr_1fr_1fr_auto_auto_auto]">
-        <input className={`${inputClass} col-span-2 min-w-0 xl:col-span-1`} aria-label="Tìm theo tên sách, tác giả, môn học (không cần dấu)"
+      <div className="mt-6 flex items-stretch gap-2 overflow-x-auto pb-1 md:grid md:grid-cols-4 md:gap-3 md:overflow-visible xl:grid-cols-[1.3fr_1fr_1fr_auto_auto_auto]">
+        <input className={`${inputClass} min-w-[180px] shrink-0 md:col-span-2 md:min-w-0 xl:col-span-1`} aria-label="Tìm theo tên sách, tác giả, môn học (không cần dấu)"
           placeholder="Tìm sách, tác giả, mã môn" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select aria-label="Trường" className={`${inputClass} col-span-2 min-w-0 text-ellipsis xl:col-span-1`}
+        <select aria-label="Trường" className={`${inputClass} min-w-[130px] shrink-0 text-ellipsis md:col-span-2 md:min-w-0 xl:col-span-1`}
           value={university} onChange={(e) => setUniversity(e.target.value)}>
           <option value="">Tất cả các trường</option>
           {university && !universities.has(university) && <option value={university}>{university}</option>}
           {Array.from(universities, ([code, name]) => <option key={code} value={code}>{code} — {name}</option>)}
         </select>
-        <div className="col-span-2 min-w-0 [&>div]:h-full [&_label]:h-full [&_span]:h-full xl:col-span-1">
+        <div className="min-w-[170px] shrink-0 [&>div]:h-full [&_label]:h-full [&_span]:h-full md:col-span-2 md:min-w-0 xl:col-span-1">
           <SearchableSelect label="Môn học" hideLabel placeholder="Môn học: gõ mã/tên"
             value={course} onChange={setCourse}
             options={Array.from(courses, ([code, names]) => ({
               value: code, label: `${code} — ${Array.from(names).join(' / ')}`,
             }))} />
         </div>
-        <select aria-label="Tình trạng" className={`${inputClass} min-w-0 max-sm:px-2 max-sm:text-sm`} value={grade} onChange={(e) => setGrade(e.target.value)}>
+        <select aria-label="Tình trạng" className={`${inputClass} min-w-[120px] shrink-0 md:min-w-0`} value={grade} onChange={(e) => setGrade(e.target.value)}>
           <option value="">Mọi tình trạng</option>
           {Object.entries(GRADE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
-        <select aria-label="Loại tin" className={`${inputClass} min-w-0 max-sm:px-2 max-sm:text-sm`} value={type} onChange={(e) => setType(e.target.value)}>
+        <select aria-label="Loại tin" className={`${inputClass} min-w-[120px] shrink-0 md:min-w-0`} value={type} onChange={(e) => setType(e.target.value)}>
           <option value="">Bán, đổi và tặng</option>
           <option value="SELL">Chỉ tin bán</option>
           <option value="EXCHANGE">Chỉ tin đổi</option>
           <option value="GIFT">Chỉ tin tặng</option>
         </select>
-        <select aria-label="Sắp xếp" className={`${inputClass} min-w-0 max-sm:px-2 max-sm:text-sm`} value={sort} onChange={(e) => setSort(e.target.value)}>
+        <select aria-label="Sắp xếp" className={`${inputClass} min-w-[120px] shrink-0 md:min-w-0`} value={sort} onChange={(e) => setSort(e.target.value)}>
           <option value="newest">Mới nhất</option>
           <option value="price_asc">Giá thấp → cao</option>
           <option value="price_desc">Giá cao → thấp</option>
