@@ -92,7 +92,7 @@ export default function SearchableSelect({
                 setOpen(false); setQuery('');
               }
             }}
-            className="h-full min-h-[50px] w-full rounded-xl border border-cardline bg-white px-4 py-3 pr-16 font-normal text-ink outline-none focus:border-petrol disabled:opacity-60"
+            className="h-11 w-full rounded-xl border border-cardline bg-white px-4 py-3 pr-16 font-normal text-ink outline-none focus:border-petrol disabled:opacity-60"
           />
           {value && !disabled && (
             <button type="button" aria-label={`Xóa chọn ${label}`}

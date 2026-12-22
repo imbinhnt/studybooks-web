@@ -180,39 +180,35 @@ export default async function HonorPage({
 
   return (
     <section>
-      <h1 className="section-title">Cộng đồng</h1>
-      <p className="mt-1 text-muted">Sinh viên thật, sách thật, trao đổi tử tế.</p>
+      <h1 className="text-2xl font-extrabold text-ink sm:text-[28px]">
+        Sinh viên thật, sách thật, trao đổi tử tế.
+      </h1>
 
       {stats && (
-        <div className="mt-5">
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            <Link href="/search"
-              className="rounded-2xl border border-cardline bg-white p-3 text-center hover:border-petrol">
-              <span className="block text-xl font-extrabold text-petrol">{stats.availableListings}</span>
-              <span className="text-xs text-muted sm:text-sm">sách đang có</span>
-            </Link>
-            <Link href={`/honor?block=trusted${faculty ? `&faculty=${encodeURIComponent(faculty)}` : ''}`}
-              className="rounded-2xl border border-cardline bg-white p-3 text-center hover:border-petrol">
-              <span className="block text-xl font-extrabold text-petrol">{stats.completedTransactions}</span>
-              <span className="text-xs text-muted sm:text-sm">giao dịch hoàn tất</span>
-            </Link>
-            <Link href="/search?mode=wants"
-              className="rounded-2xl border border-cardline bg-white p-3 text-center hover:border-petrol">
-              <span className="block text-xl font-extrabold text-petrol">{stats.seekers}</span>
-              <span className="text-xs text-muted sm:text-sm">sinh viên đang tìm</span>
-            </Link>
-          </div>
-          <p className="mt-1 text-right text-xs text-muted">Số liệu từ dữ liệu minh họa</p>
-        </div>
+        <p className="mt-2 flex flex-wrap gap-x-2 text-sm text-muted">
+          <Link className="font-semibold text-teal hover:text-petrol" href="/search">
+            {stats.availableListings} sách đang có
+          </Link>
+          <span aria-hidden>·</span>
+          <Link className="font-semibold text-teal hover:text-petrol"
+            href={`/honor?block=trusted${faculty ? `&faculty=${encodeURIComponent(faculty)}` : ''}`}>
+            {stats.completedTransactions} giao dịch hoàn tất
+          </Link>
+          <span aria-hidden>·</span>
+          <Link className="font-semibold text-teal hover:text-petrol" href="/search?mode=wants">
+            {stats.seekers} sinh viên đang tìm
+          </Link>
+          <span>(Dữ liệu minh họa)</span>
+        </p>
       )}
 
-      <div className="mt-4 grid grid-cols-2 gap-3">
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:flex">
         <Link href="/sell?type=WANT"
-          className="rounded-xl bg-petrol px-4 py-3 text-center font-bold text-white hover:opacity-90">
+          className="flex h-11 items-center justify-center rounded-[10px] bg-petrol px-4 text-[15px] font-bold text-white hover:opacity-90">
           Tôi đang cần sách
         </Link>
         <Link href="/sell"
-          className="rounded-xl border border-petrol px-4 py-3 text-center font-bold text-petrol hover:bg-pagebg">
+          className="flex h-11 items-center justify-center rounded-[10px] border border-petrol px-4 text-[15px] font-bold text-petrol hover:bg-pagebg">
           Tôi có sách
         </Link>
       </div>
@@ -251,8 +247,8 @@ export default async function HonorPage({
       </div>
 
       {board && (
-        <details className="mt-8 rounded-2xl border border-cardline bg-white p-4">
-          <summary className="cursor-pointer font-bold text-ink">
+        <details className="mt-6">
+          <summary className="cursor-pointer text-sm font-semibold text-teal">
             Điều kiện huy hiệu uy tín
           </summary>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted">

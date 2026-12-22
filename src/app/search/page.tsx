@@ -36,7 +36,7 @@ type SearchItem = {
   sellerTrusted?: boolean;
 };
 
-const inputClass = 'rounded-xl border border-cardline bg-white px-4 py-3 text-ink outline-none focus:border-petrol';
+const inputClass = 'h-11 rounded-[10px] border border-cardline bg-white px-3 text-[15px] text-ink outline-none focus:border-petrol';
 const originalityLabels: Record<string, string> = { ORIGINAL: 'Bản gốc', PHOTO: 'Bản photo' };
 
 function SearchContent() {
@@ -50,6 +50,12 @@ function SearchContent() {
   const [type, setType] = useState(params.get('type') ?? '');
   const [sort, setSort] = useState(params.get('sort') ?? 'newest');
   const mode = params.get('mode') === 'wants' ? 'wants' : 'listings';
+  const [seekers, setSeekers] = useState<number | null>(null);
+  useEffect(() => {
+    fetch(`${API_BASE}/community/stats`).then(async (res) => {
+      if (res.ok) setSeekers((await res.json()).data?.seekers ?? null);
+    }).catch(() => undefined);
+  }, []);
   const [items, setItems] = useState<SearchItem[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
@@ -128,21 +134,19 @@ function SearchContent() {
 
   return (
     <section>
-      <p className="eyebrow">Tìm sách</p>
-      <h1 className="section-title">Sách cũ đang được bán</h1>
-      <div className="title-rule" />
-      <div className="mt-5 grid grid-cols-2 gap-2" role="tablist" aria-label="Chế độ tìm sách">
+      <h1 className="text-2xl font-extrabold text-ink sm:text-[28px]">Tìm sách</h1>
+      <div className="mt-4 grid h-10 max-w-[520px] grid-cols-2 overflow-hidden rounded-[10px] border border-cardline bg-white" role="tablist" aria-label="Chế độ tìm sách">
         <Link role="tab" aria-selected={mode === 'listings'}
           href={`/search${course ? `?course=${encodeURIComponent(course)}` : ''}`}
-          className={`rounded-xl px-4 py-3 text-center font-bold ${
-            mode === 'listings' ? 'bg-petrol text-white' : 'border border-cardline bg-white text-nav'}`}>
+          className={`flex items-center justify-center px-3 text-[15px] font-bold ${
+            mode === 'listings' ? 'bg-petrol text-white' : 'text-nav'}`}>
           Sách đang có{mode === 'listings' ? ` (${total})` : ''}
         </Link>
         <Link role="tab" aria-selected={mode === 'wants'}
           href={`/search?mode=wants${course ? `&course=${encodeURIComponent(course)}` : ''}`}
-          className={`rounded-xl px-4 py-3 text-center font-bold ${
-            mode === 'wants' ? 'bg-petrol text-white' : 'border border-cardline bg-white text-nav'}`}>
-          Sinh viên đang tìm
+          className={`flex items-center justify-center px-3 text-[15px] font-bold ${
+            mode === 'wants' ? 'bg-petrol text-white' : 'text-nav'}`}>
+          Sinh viên đang tìm{seekers != null ? ` (${seekers})` : ''}
         </Link>
       </div>
       {mode === 'wants' ? (
@@ -151,7 +155,7 @@ function SearchContent() {
       <>
       <div className="mt-6 grid grid-cols-2 items-stretch gap-3 md:grid-cols-4 xl:grid-cols-[1.3fr_1fr_1fr_auto_auto_auto]">
         <input className={`${inputClass} col-span-2 min-w-0 xl:col-span-1`} aria-label="Tìm theo tên sách, tác giả, môn học (không cần dấu)"
-          placeholder="Tìm theo tên sách, tác giả, môn học" value={q} onChange={(e) => setQ(e.target.value)} />
+          placeholder="Tìm sách, tác giả, mã môn" value={q} onChange={(e) => setQ(e.target.value)} />
         <select aria-label="Trường" className={`${inputClass} col-span-2 min-w-0 text-ellipsis xl:col-span-1`}
           value={university} onChange={(e) => setUniversity(e.target.value)}>
           <option value="">Tất cả các trường</option>
@@ -159,7 +163,7 @@ function SearchContent() {
           {Array.from(universities, ([code, name]) => <option key={code} value={code}>{code} — {name}</option>)}
         </select>
         <div className="col-span-2 min-w-0 [&>div]:h-full [&_label]:h-full [&_span]:h-full xl:col-span-1">
-          <SearchableSelect label="Môn học" hideLabel placeholder="Mọi môn học, gõ để tìm…"
+          <SearchableSelect label="Môn học" hideLabel placeholder="Môn học: gõ mã/tên"
             value={course} onChange={setCourse}
             options={Array.from(courses, ([code, names]) => ({
               value: code, label: `${code} — ${Array.from(names).join(' / ')}`,
