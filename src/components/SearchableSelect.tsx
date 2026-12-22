@@ -22,9 +22,10 @@ export function unaccent(text: string): string {
  * mui ten len/xuong, Enter chon, Escape dong, xoa chon duoc.
  */
 export default function SearchableSelect({
-  label, placeholder, options, value, onChange, disabled, required,
+  label, placeholder, options, value, onChange, disabled, required, hideLabel,
 }: {
   label: string;
+  hideLabel?: boolean;
   placeholder: string;
   options: SearchableOption[];
   value: string;
@@ -64,8 +65,8 @@ export default function SearchableSelect({
   return (
     <div ref={rootRef} className="relative">
       <label className="block text-sm font-semibold text-ink">
-        {label}
-        <span className="relative mt-1 block">
+        {!hideLabel && label}
+        <span className={`relative block ${hideLabel ? '' : 'mt-1'}`}>
           <input
             role="combobox"
             aria-expanded={open}
@@ -91,7 +92,7 @@ export default function SearchableSelect({
                 setOpen(false); setQuery('');
               }
             }}
-            className="w-full rounded-xl border border-cardline bg-white px-4 py-3 pr-16 font-normal text-ink outline-none focus:border-petrol disabled:opacity-60"
+            className="h-full min-h-[50px] w-full rounded-xl border border-cardline bg-white px-4 py-3 pr-16 font-normal text-ink outline-none focus:border-petrol disabled:opacity-60"
           />
           {value && !disabled && (
             <button type="button" aria-label={`Xóa chọn ${label}`}

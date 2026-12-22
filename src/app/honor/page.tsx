@@ -180,11 +180,8 @@ export default async function HonorPage({
 
   return (
     <section>
-      <p className="eyebrow">Cộng đồng</p>
-      <h1 className="section-title">Sinh viên thật, sách thật, trao đổi tử tế.</h1>
-      <p className="mt-2 text-sm text-muted">
-        Huy hiệu uy tín không mua được vị trí; thứ tự tìm kiếm không đổi theo huy hiệu.
-      </p>
+      <h1 className="section-title">Cộng đồng</h1>
+      <p className="mt-1 text-muted">Sinh viên thật, sách thật, trao đổi tử tế.</p>
 
       {stats && (
         <div className="mt-5">
@@ -205,7 +202,7 @@ export default async function HonorPage({
               <span className="text-xs text-muted sm:text-sm">sinh viên đang tìm</span>
             </Link>
           </div>
-          <p className="mt-1 text-right text-xs text-muted">Dữ liệu minh họa</p>
+          <p className="mt-1 text-right text-xs text-muted">Số liệu từ dữ liệu minh họa</p>
         </div>
       )}
 
@@ -224,13 +221,13 @@ export default async function HonorPage({
         <label className="text-sm font-semibold text-ink" htmlFor="faculty">Khoa</label>
         <FacultySelect faculties={board?.faculties ?? []} value={faculty ?? ''} />
       </div>
-      <p className="mt-1 text-sm text-muted">
-        {faculty
-          ? <>Đang lọc: {faculty} · {trusted.length} thành viên uy tín · {givers.length} người
-              tặng sách · {demandList.length} môn đang cần ·{' '}
-              <Link className="font-semibold text-teal" href={clearFaculty}>Bỏ lọc</Link></>
-          : 'Đang xem: tất cả các khoa'}
-      </p>
+      {faculty && (
+        <p className="mt-1 text-sm text-muted">
+          Đang lọc: {faculty} · {trusted.length} uy tín · {givers.length} tặng sách ·{' '}
+          {demandList.length} môn đang cần ·{' '}
+          <Link className="font-semibold text-teal" href={clearFaculty}>Bỏ lọc</Link>
+        </p>
+      )}
 
       <nav aria-label="Khối cộng đồng" className="mt-4 flex gap-2 lg:hidden">
         {blocks.map((b) => (

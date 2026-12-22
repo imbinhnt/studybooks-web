@@ -149,7 +149,7 @@ function SearchContent() {
         <WantsMode course={course} q={q} />
       ) : (
       <>
-      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-[1.3fr_1fr_1fr_auto_auto_auto]">
+      <div className="mt-6 grid grid-cols-2 items-stretch gap-3 md:grid-cols-4 xl:grid-cols-[1.3fr_1fr_1fr_auto_auto_auto]">
         <input className={`${inputClass} col-span-2 min-w-0 xl:col-span-1`} aria-label="Tìm theo tên sách, tác giả, môn học (không cần dấu)"
           placeholder="Tìm theo tên sách, tác giả, môn học" value={q} onChange={(e) => setQ(e.target.value)} />
         <select aria-label="Trường" className={`${inputClass} col-span-2 min-w-0 text-ellipsis xl:col-span-1`}
@@ -158,8 +158,8 @@ function SearchContent() {
           {university && !universities.has(university) && <option value={university}>{university}</option>}
           {Array.from(universities, ([code, name]) => <option key={code} value={code}>{code} — {name}</option>)}
         </select>
-        <div className="col-span-2 min-w-0 xl:col-span-1">
-          <SearchableSelect label="Môn học" placeholder="Mọi môn học, gõ để tìm…"
+        <div className="col-span-2 min-w-0 [&>div]:h-full [&_label]:h-full [&_span]:h-full xl:col-span-1">
+          <SearchableSelect label="Môn học" hideLabel placeholder="Mọi môn học, gõ để tìm…"
             value={course} onChange={setCourse}
             options={Array.from(courses, ([code, names]) => ({
               value: code, label: `${code} — ${Array.from(names).join(' / ')}`,
