@@ -39,14 +39,9 @@ export default function MyWants({ token }: { token: string }) {
   }
 
   return (
-    <div className="mt-6">
-      <h3 className="text-base font-extrabold text-petrol">Tin tìm sách của tôi</h3>
-      <p className="mt-1 text-sm text-muted">
-        Đăng nhu cầu theo môn học. Khi có tin khớp, bạn nhận thông báo; danh tính của bạn
-        không hiện trên bảng nhu cầu công khai.
-      </p>
+    <div>
       <a href="/sell"
-        className="mt-4 inline-block rounded-full bg-amber px-5 py-2 text-sm font-bold text-petrol-deep">
+        className="inline-flex h-11 items-center rounded-[10px] bg-amber px-4 text-[15px] font-bold text-petrol-deep">
         Đăng tin tìm sách
       </a>
 
@@ -73,7 +68,7 @@ export default function MyWants({ token }: { token: string }) {
               </p>
               {w.note && <p className="mt-1 text-muted">{w.note}</p>}
               <div className="mt-3 flex flex-wrap gap-2">
-                {w.matchingListings > 0 && (
+                {w.status === 'OPEN' && w.matchingListings > 0 && (
                   <Link href={`/search?course=${w.courseCode}`}
                     className="rounded-full bg-amber px-4 py-1.5 text-sm font-bold text-petrol-deep">
                     Xem tin khớp
