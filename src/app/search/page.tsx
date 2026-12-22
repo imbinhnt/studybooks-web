@@ -9,6 +9,7 @@ import OrderActions from '@/components/OrderActions';
 import ListingCover from '@/components/ListingCover';
 import TrustedBadge from '@/components/TrustedBadge';
 import SearchableSelect from '@/components/SearchableSelect';
+import WantsMode from './WantsMode';
 
 type SearchItem = {
   listingId: number;
@@ -48,6 +49,7 @@ function SearchContent() {
   const [grade, setGrade] = useState(params.get('grade') ?? '');
   const [type, setType] = useState(params.get('type') ?? '');
   const [sort, setSort] = useState(params.get('sort') ?? 'newest');
+  const mode = params.get('mode') === 'wants' ? 'wants' : 'listings';
   const [items, setItems] = useState<SearchItem[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
@@ -73,6 +75,7 @@ function SearchContent() {
     setLoading(true);
     setError('');
     const query = new URLSearchParams({ q, university, course, grade, type, sort });
+    if (mode === 'wants') query.set('mode', 'wants');
     window.history.replaceState(null, '', `/search?${query.toString()}`);
     fetch(`${API_BASE}/search?${searchQuery(0).toString()}`, { signal })
       .then(async (res) => {
@@ -128,6 +131,24 @@ function SearchContent() {
       <p className="eyebrow">Tìm sách</p>
       <h1 className="section-title">Sách cũ đang được bán</h1>
       <div className="title-rule" />
+      <div className="mt-5 grid grid-cols-2 gap-2" role="tablist" aria-label="Chế độ tìm sách">
+        <Link role="tab" aria-selected={mode === 'listings'}
+          href={`/search${course ? `?course=${encodeURIComponent(course)}` : ''}`}
+          className={`rounded-xl px-4 py-3 text-center font-bold ${
+            mode === 'listings' ? 'bg-petrol text-white' : 'border border-cardline bg-white text-nav'}`}>
+          Sách đang có{mode === 'listings' ? ` (${total})` : ''}
+        </Link>
+        <Link role="tab" aria-selected={mode === 'wants'}
+          href={`/search?mode=wants${course ? `&course=${encodeURIComponent(course)}` : ''}`}
+          className={`rounded-xl px-4 py-3 text-center font-bold ${
+            mode === 'wants' ? 'bg-petrol text-white' : 'border border-cardline bg-white text-nav'}`}>
+          Sinh viên đang tìm
+        </Link>
+      </div>
+      {mode === 'wants' ? (
+        <WantsMode course={course} q={q} />
+      ) : (
+      <>
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-[1.3fr_1fr_1fr_auto_auto_auto]">
         <input className={`${inputClass} col-span-2 min-w-0 xl:col-span-1`} aria-label="Tìm theo tên sách, tác giả, môn học (không cần dấu)"
           placeholder="Tìm theo tên sách, tác giả, môn học" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -226,6 +247,8 @@ function SearchContent() {
           </div>
         )}
         </>
+      )}
+      </>
       )}
     </section>
   );
