@@ -25,6 +25,13 @@ export type Listing = {
   createdAt: string;
 };
 
+export class ListingApiError extends Error {
+  constructor(message: string, readonly code: string | null) {
+    super(message);
+    this.name = 'ListingApiError';
+  }
+}
+
 export const GRADE_LABELS: Record<string, string> = {
   LIKE_NEW: 'Như mới',
   GOOD: 'Tốt',
@@ -102,7 +109,7 @@ export async function createListing(authenticatedFetch: AuthenticatedFetch, payl
   });
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    throw new Error(body?.error?.message ?? 'Đăng tin thất bại');
+    throw new ListingApiError(body?.error?.message ?? 'Đăng tin thất bại', body?.error?.code ?? null);
   }
   return (await res.json()).data;
 }

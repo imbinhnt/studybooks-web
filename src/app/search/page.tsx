@@ -37,6 +37,7 @@ function SearchContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [requested, setRequested] = useState<Record<number, string>>({});
+  const [verificationRequired, setVerificationRequired] = useState<Record<number, boolean>>({});
   const [payMethod, setPayMethod] = useState<Record<number, string>>({});
   const { accessToken, authenticatedFetch } = useAuth();
   async function sendRequest(item: SearchItem) {
@@ -49,6 +50,7 @@ function SearchContent() {
     });
     const body = await res.json().catch(() => null);
     setRequested({ ...requested, [item.listingId]: res.ok ? 'Đã gửi yêu cầu — chờ người bán chấp nhận trong Tài khoản' : (body?.error?.message ?? 'Gửi yêu cầu thất bại') });
+    setVerificationRequired({ ...verificationRequired, [item.listingId]: body?.error?.code === 'EMAIL_NOT_VERIFIED' });
   }
 
   useEffect(() => { fetchFaculties().then(setFaculties).catch(() => undefined); }, []);
@@ -125,6 +127,11 @@ function SearchContent() {
                 {item.type === 'GIFT' ? 'Xin nhận tặng' : item.type === 'EXCHANGE' ? 'Gửi yêu cầu đổi' : 'Gửi yêu cầu mua'}
               </button>
               {requested[item.listingId] && <p className="mt-2 text-sm font-medium text-petrol">{requested[item.listingId]}</p>}
+              {verificationRequired[item.listingId] && (
+                <Link href="/verify-email" className="mt-2 block text-sm font-semibold text-teal underline">
+                  Xác minh email trường để tiếp tục
+                </Link>
+              )}
             </article>
           ))}
         </div>

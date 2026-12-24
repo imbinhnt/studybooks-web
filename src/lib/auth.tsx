@@ -18,6 +18,8 @@ type AuthState = {
   authenticatedFetch: AuthenticatedFetch;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, displayName: string) => Promise<void>;
+  verifyEmail: (email: string, otp: string) => Promise<void>;
+  resendVerificationEmail: (email: string) => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -25,12 +27,19 @@ export type AuthenticatedFetch = (input: string, init?: RequestInit) => Promise<
 
 const AuthContext = createContext<AuthState | null>(null);
 
-async function parseError(res: Response): Promise<string> {
+export class ApiError extends Error {
+  constructor(message: string, readonly code?: string) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+async function parseError(res: Response): Promise<ApiError> {
   try {
     const body = await res.json();
-    return body?.error?.message ?? 'Có lỗi xảy ra, vui lòng thử lại';
+    return new ApiError(body?.error?.message ?? 'Có lỗi xảy ra, vui lòng thử lại', body?.error?.code);
   } catch {
-    return 'Có lỗi xảy ra, vui lòng thử lại';
+    return new ApiError('Có lỗi xảy ra, vui lòng thử lại');
   }
 }
 
@@ -113,7 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     });
-    if (!res.ok) throw new Error(await parseError(res));
+    if (!res.ok) throw await parseError(res);
     applyTokens((await res.json()).data);
   }, [applyTokens]);
 
@@ -123,9 +132,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password, displayName }),
     });
-    if (!res.ok) throw new Error(await parseError(res));
+    if (!res.ok) throw await parseError(res);
     applyTokens((await res.json()).data);
   }, [applyTokens]);
+
+  const verifyEmail = useCallback(async (email: string, otp: string) => {
+    const res = await fetch(`${API_BASE}/auth/verify-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, otp }),
+    });
+    if (!res.ok) throw await parseError(res);
+    setUser((current) => current ? { ...current, emailVerified: true } : current);
+  }, []);
+
+  const resendVerificationEmail = useCallback(async (email: string) => {
+    const res = await authenticatedFetch('/api/v1/auth/resend-verification', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    if (!res.ok) throw await parseError(res);
+  }, [authenticatedFetch]);
 
   const logout = useCallback(async () => {
     const refreshToken = localStorage.getItem('sb_refresh_token');
@@ -145,7 +173,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [clearLocalAuth]);
 
-  return <AuthContext.Provider value={{ user, accessToken, authenticatedFetch, login, register, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{
+    user, accessToken, authenticatedFetch, login, register, verifyEmail, resendVerificationEmail, logout,
+  }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthState {

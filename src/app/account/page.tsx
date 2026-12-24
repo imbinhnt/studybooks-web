@@ -1,6 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { useEffect } from 'react';
 import { GRADE_LABELS, LISTING_STATUS_LABELS, ORDER_STATUS_LABELS, TYPE_LABELS, fetchMyListings, formatVnd, type Listing } from '@/lib/listings';
@@ -21,11 +23,13 @@ type Order = {
 };
 
 export default function AccountPage() {
+  const router = useRouter();
   const { user, accessToken, authenticatedFetch, login, register, logout } = useAuth();
   const [myListings, setMyListings] = useState<Listing[]>([]);
   const [myOrders, setMyOrders] = useState<Order[]>([]);
   const [mySales, setMySales] = useState<Order[]>([]);
   const [msg, setMsg] = useState<Record<number, string>>({});
+  const [verificationRequired, setVerificationRequired] = useState(false);
 
   async function loadOrders() {
     if (!accessToken) return;
@@ -47,7 +51,10 @@ export default function AccountPage() {
       body: body ? JSON.stringify(body) : undefined,
     });
     const data = await res.json().catch(() => null);
-    if (!res.ok) setMsg({ ...msg, [id]: data?.error?.message ?? 'Thao tác thất bại' });
+    if (!res.ok) {
+      setMsg({ ...msg, [id]: data?.error?.message ?? 'Thao tác thất bại' });
+      if (data?.error?.code === 'EMAIL_NOT_VERIFIED') setVerificationRequired(true);
+    }
     await loadOrders();
   }
 
@@ -57,6 +64,11 @@ export default function AccountPage() {
   const [displayName, setDisplayName] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [verifiedNotice, setVerifiedNotice] = useState(false);
+
+  useEffect(() => {
+    setVerifiedNotice(new URLSearchParams(window.location.search).get('verified') === '1');
+  }, []);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -64,7 +76,10 @@ export default function AccountPage() {
     setBusy(true);
     try {
       if (mode === 'login') await login(email, password);
-      else await register(email, password, displayName);
+      else {
+        await register(email, password, displayName);
+        router.push(`/verify-email?email=${encodeURIComponent(email.trim())}`);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Có lỗi xảy ra');
     } finally {
@@ -133,6 +148,11 @@ export default function AccountPage() {
         <p className="eyebrow">Tài khoản</p>
         <h1 className="section-title">{user.displayName}</h1>
         <div className="title-rule" />
+        {verifiedNotice && (
+          <p role="status" className="mt-6 rounded-xl bg-mint px-4 py-3 text-sm font-medium text-mint-ink">
+            Email trường đã được xác minh thành công. Bạn có thể tiếp tục sử dụng StudyBooks.
+          </p>
+        )}
         <div className="card mt-6 p-6">
           <p className="text-muted">{user.email}</p>
           {user.emailVerified ? (
@@ -143,6 +163,11 @@ export default function AccountPage() {
             <p className="mt-3 text-sm text-muted">
               Email trường{user.universityCode ? ` ${user.universityCode}` : ''} — chờ xác minh hộp thư để nhận huy hiệu xác minh.
             </p>
+          )}
+          {verificationRequired && (
+            <Link href="/verify-email" className="mt-3 inline-block text-sm font-semibold text-teal underline">
+              Xác minh email trường để tiếp tục
+            </Link>
           )}
           <h2 className="mt-8 text-lg font-bold text-petrol">Tin của tôi</h2>
           {myListings.length === 0 ? (
@@ -190,11 +215,28 @@ export default function AccountPage() {
       <p className="eyebrow">Tài khoản</p>
       <h1 className="section-title">{mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'}</h1>
       <div className="title-rule" />
+      {verifiedNotice && (
+        <p role="status" className="mt-6 rounded-xl bg-mint px-4 py-3 text-sm font-medium text-mint-ink">
+          Email trường đã được xác minh thành công. Bạn có thể tiếp tục sử dụng StudyBooks.
+        </p>
+      )}
       <form onSubmit={onSubmit} className="card mt-6 space-y-4 p-6">
         {mode === 'register' && (
           <input className={inputClass} placeholder="Tên hiển thị" value={displayName} onChange={(e) => setDisplayName(e.target.value)} required minLength={2} />
         )}
-        <input className={inputClass} type="email" placeholder="Email trường (bắt buộc khi đăng ký)" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <input
+          className={inputClass}
+          type="email"
+          placeholder="mssv@student.hcmue.edu.vn"
+          pattern="^[a-zA-Z0-9._%+-]+@student\.hcmue\.edu\.vn$"
+          title="Dùng email sinh viên có đuôi @student.hcmue.edu.vn"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+        {mode === 'register' && (
+          <p className="text-sm text-muted">Chỉ chấp nhận email sinh viên @student.hcmue.edu.vn.</p>
+        )}
         <input className={inputClass} type="password" placeholder="Mật khẩu (tối thiểu 8 ký tự)" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
         {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>}
         <button disabled={busy} className="w-full rounded-full bg-amber px-5 py-3 font-bold text-petrol-deep disabled:opacity-60">

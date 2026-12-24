@@ -27,6 +27,7 @@ export default function SellPage() {
   const [note, setNote] = useState('');
   const [items, setItems] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
+  const [verificationRequired, setVerificationRequired] = useState(false);
   const [created, setCreated] = useState<Listing | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -69,7 +70,7 @@ export default function SellPage() {
     if (!freeTitle && bookId === '') { setError('Hãy chọn sách chuẩn hoặc nhập tên sách tự do'); return; }
     if (freeTitle && !title.trim()) { setError('Hãy nhập tên sách'); return; }
     if (type === 'SELL' && !acceptCash && !acceptTransfer) { setError('Hãy chọn ít nhất một phương thức thanh toán chấp nhận'); return; }
-    setError(''); setBusy(true);
+    setError(''); setVerificationRequired(false); setBusy(true);
     try {
       const listing = await createListing(authenticatedFetch, {
         bookId: freeTitle ? null : bookId,
@@ -89,6 +90,7 @@ export default function SellPage() {
       setCreated(listing);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Đăng tin thất bại');
+      setVerificationRequired(err instanceof Error && 'code' in err && err.code === 'EMAIL_NOT_VERIFIED');
     } finally { setBusy(false); }
   }
 
@@ -165,6 +167,11 @@ export default function SellPage() {
         <input className={inputClass} placeholder="Khu vực giao nhận dự kiến (cơ sở, ký túc xá…)" value={campusArea} onChange={(e) => setCampusArea(e.target.value)} />
         <textarea className={inputClass} placeholder="Ghi chú thêm (bản in, phụ kiện kèm theo…)" value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
         {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>}
+        {verificationRequired && (
+          <Link href="/verify-email" className="block text-center text-sm font-semibold text-teal underline">
+            Xác minh email trường để tiếp tục
+          </Link>
+        )}
         <button disabled={busy} className="w-full rounded-full bg-amber px-5 py-3 font-bold text-petrol-deep disabled:opacity-60">
           {busy ? 'Đang đăng…' : 'Đăng tin'}
         </button>
